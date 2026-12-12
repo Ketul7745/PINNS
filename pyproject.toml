@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pinnbench"
+version = "0.1.0"
+description = "A verifiable, benchmarked, open-source library for Physics-Informed Neural Networks."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Ketul Sagar" }]
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.1",
+    "numpy>=1.24",
+    "scipy>=1.11",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+]
+viz = [
+    "matplotlib>=3.8",
+    "pandas>=2.1",
+]
+baselines = [
+    "deepxde>=1.11",
+    "scikit-learn>=1.4",
+]
+all = [
+    "pinnbench[dev,viz,baselines]",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "slow: full paper-reproduction runs (skip in fast CI with '-m \"not slow\"')",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP"]
