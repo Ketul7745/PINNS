@@ -35,6 +35,9 @@ all = [
     "pinnbench[dev,viz,baselines]",
 ]
 
+[project.scripts]
+pinnbench = "pinnbench.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
