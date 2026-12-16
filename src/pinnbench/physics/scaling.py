@@ -24,4 +24,25 @@ class DomainScaler(torch.nn.Module):
         self.register_buffer('ub', torch.tensor(ub))
 
 
-    
+    @property
+    def grad_scale(self) -> torch.Tensor:
+        """
+        Computes the scaling factors for gradients based on the domain size.
+
+        Returns:
+            A tensor containing the scaling factors for each dimension.
+        """
+        return 2.0 / (self.ub - self.lb)
+
+
+    def normalize(self, pts: torch.Tensor) -> torch.Tensor:
+        """
+        Normalizes points to the range [-1, 1] based on the domain bounds.
+
+        Args:
+            pts: A tensor of points to be normalized.
+
+        Returns:
+            A tensor of normalized points.
+        """
+        return 2.0 * (pts - self.lb) / (self.ub - self.lb) - 1.0
