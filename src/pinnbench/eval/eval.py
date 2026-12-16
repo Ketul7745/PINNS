@@ -24,7 +24,9 @@ def compute_all_metrics(pred: torch.Tensor, target: torch.Tensor) -> dict[str, f
     if pred.shape != target.shape:
         raise ValueError(f"Shape mismatch: pred shape {pred.shape} and target shape {target.shape} must be the same.")
 
-    
+    if pred.numel() == 0 or target.numel() == 0:
+        raise ValueError("Input tensors must not be empty.")
+
     metrics = {
         'relative_l2': _relative_l2(pred, target).item(),
         'l_inf' : torch.max(torch.abs(pred - target)).item(),
@@ -42,6 +44,9 @@ def relative_l2(pred: torch.Tensor, target: torch.Tensor) -> float:
     if pred.shape != target.shape:
             raise ValueError(f"Shape mismatch: pred shape {pred.shape} and target shape {target.shape} must be the same.") 
 
+    if pred.numel() == 0 or target.numel() == 0:
+        raise ValueError("Input tensors must not be empty.")
+
     return _relative_l2(pred, target).item()
 
 def l_inf(pred: torch.Tensor, target: torch.Tensor) -> float:
@@ -55,6 +60,9 @@ def l_inf(pred: torch.Tensor, target: torch.Tensor) -> float:
     if pred.shape != target.shape:
             raise ValueError(f"Shape mismatch: pred shape {pred.shape} and target shape {target.shape} must be the same.")
 
+    if pred.numel() == 0 or target.numel() == 0:
+            raise ValueError("Input tensors must not be empty.")
+    
     return torch.max(torch.abs(pred - target)).item()
 
 
@@ -69,6 +77,9 @@ def rrmse(pred: torch.Tensor, target: torch.Tensor) -> float:
     if pred.shape != target.shape:
             raise ValueError(f"Shape mismatch: pred shape {pred.shape} and target shape {target.shape} must be the same.")
 
+    if pred.numel() == 0 or target.numel() == 0:
+            raise ValueError("Input tensors must not be empty.")
+    
     return (torch.sqrt(torch.mean((pred - target) ** 2)) / (torch.sqrt(torch.mean(target ** 2)))).item()
 
 
@@ -83,4 +94,7 @@ def rmae(pred: torch.Tensor, target: torch.Tensor) -> float:
     if pred.shape != target.shape:
             raise ValueError(f"Shape mismatch: pred shape {pred.shape} and target shape {target.shape} must be the same.")
 
+    if pred.numel() == 0 or target.numel() == 0:
+            raise ValueError("Input tensors must not be empty.")
+    
     return (torch.mean(torch.abs(pred - target)) / (torch.mean(torch.abs(target)))).item()
