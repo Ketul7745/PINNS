@@ -20,11 +20,16 @@ def compute_all_metrics(pred: torch.Tensor, target: torch.Tensor) -> dict[str, f
     Returns:
         A dictionary containing all computed metrics.
     """
+
+    if pred.shape != target.shape:
+        raise ValueError(f"Shape mismatch: pred shape {pred.shape} and target shape {target.shape} must be the same.")
+
+    
     metrics = {
         'relative_l2': _relative_l2(pred, target).item(),
-        'l_inf' : torch.max(torch.abs(pred - target)),
-        'rrmse' : torch.sqrt(torch.mean((pred - target) ** 2)) / (torch.sqrt(torch.mean(target ** 2))),
-        'rmae' : torch.mean(torch.abs(pred - target)) / (torch.mean(torch.abs(target)))
+        'l_inf' : torch.max(torch.abs(pred - target)).item(),
+        'rrmse' : torch.sqrt(torch.mean((pred - target) ** 2)) / (torch.sqrt(torch.mean(target ** 2))).item(),
+        'rmae' : torch.mean(torch.abs(pred - target)) / (torch.mean(torch.abs(target))).item()
     }
 
     return metrics
@@ -33,6 +38,9 @@ def compute_all_metrics(pred: torch.Tensor, target: torch.Tensor) -> dict[str, f
 def relative_l2(pred: torch.Tensor, target: torch.Tensor) -> float:
     """
     Computes the relative L2 norm between predictions and targets."""
+
+    if pred.shape != target.shape:
+            raise ValueError(f"Shape mismatch: pred shape {pred.shape} and target shape {target.shape} must be the same.") 
 
     return _relative_l2(pred, target).item()
 
@@ -43,6 +51,9 @@ def l_inf(pred: torch.Tensor, target: torch.Tensor) -> float:
     Args:
         pred: The predicted tensor.
         target: The ground truth tensor."""
+
+    if pred.shape != target.shape:
+            raise ValueError(f"Shape mismatch: pred shape {pred.shape} and target shape {target.shape} must be the same.")
 
     return torch.max(torch.abs(pred - target)).item()
 
@@ -55,6 +66,9 @@ def rrmse(pred: torch.Tensor, target: torch.Tensor) -> float:
         pred: The predicted tensor.
         target: The ground truth tensor."""
 
+    if pred.shape != target.shape:
+            raise ValueError(f"Shape mismatch: pred shape {pred.shape} and target shape {target.shape} must be the same.")
+
     return (torch.sqrt(torch.mean((pred - target) ** 2)) / (torch.sqrt(torch.mean(target ** 2)))).item()
 
 
@@ -65,5 +79,8 @@ def rmae(pred: torch.Tensor, target: torch.Tensor) -> float:
     Args:
         pred: The predicted tensor.
         target: The ground truth tensor."""
+
+    if pred.shape != target.shape:
+            raise ValueError(f"Shape mismatch: pred shape {pred.shape} and target shape {target.shape} must be the same.")
 
     return (torch.mean(torch.abs(pred - target)) / (torch.mean(torch.abs(target)))).item()
