@@ -94,3 +94,4 @@ class DomainScaler(torch.nn.Module):
             pts: A tensor of points to be normalized."""
 
         return self.normalize(pts)
+    
