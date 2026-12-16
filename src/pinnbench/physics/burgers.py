@@ -21,3 +21,21 @@ class Burgers1D(PDE):
             raise ValueError("Viscosity coefficient nu must be positive.")
         
         self.nu = nu
+        self.name = 'burger_1d'
+        self.domian_bounds = ([-1.0, 0.0], [1.0, 1.0])
+
+
+    def initial_condition(self, x: torch.Tensor) -> torch.Tensor:
+        """
+        Computes the initial condition u(x, 0) = -sin(pi*x)
+
+        Args:
+            x: A tensor of spatial coordinates.
+
+        Returns:
+            A tensor representing the initial condition at the given spatial coordinates.
+        """
+        return -torch.sin(torch.pi * x)
+
+
+    
