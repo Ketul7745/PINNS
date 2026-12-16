@@ -38,4 +38,14 @@ class Burgers1D(PDE):
         return -torch.sin(torch.pi * x)
 
 
-    
+    def boundary_condition(self, t: torch.Tensor) -> torch.Tensor:
+        """
+        Computes the boundary condition u(-1, t) = u(1, t) = 0
+
+        Args:
+            t: A tensor of temporal coordinates.
+
+        Returns:
+            A tensor representing the boundary condition at the given temporal coordinates.
+        """
+        return torch.zeros_like(t)
