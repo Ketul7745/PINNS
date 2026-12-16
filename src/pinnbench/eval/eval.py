@@ -75,9 +75,6 @@ def compute_all_metrics(pred: torch.Tensor, target: torch.Tensor) -> dict[str, f
         A dictionary containing all computed metrics.
     """
 
-    _validate_inputs(pred, target)
-
-    
     metrics = {
         'relative_l2': relative_l2(pred, target),
         'l_inf' : l_inf(pred, target),
