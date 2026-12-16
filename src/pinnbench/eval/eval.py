@@ -1,11 +1,11 @@
-
 import torch
+
 
 @torch.no_grad()
 def relative_l2(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
 
     _validate_inputs(pred, target, require_nonzero_target=True)
-    
+
     num = torch.linalg.vector_norm(pred - target)
     den = torch.linalg.vector_norm(target)
     return (num / (den)).item()
@@ -36,7 +36,9 @@ def rrmse(pred: torch.Tensor, target: torch.Tensor) -> float:
 
     _validate_inputs(pred, target, require_nonzero_target=True)
 
-    return (torch.sqrt(torch.mean((pred - target) ** 2)) / (torch.sqrt(torch.mean(target ** 2)))).item()
+    return (
+        torch.sqrt(torch.mean((pred - target) ** 2)) / (torch.sqrt(torch.mean(target**2)))
+    ).item()
 
 
 @torch.no_grad()
@@ -52,17 +54,22 @@ def rmae(pred: torch.Tensor, target: torch.Tensor) -> float:
 
     return (torch.mean(torch.abs(pred - target)) / (torch.mean(torch.abs(target)))).item()
 
-def _validate_inputs(pred: torch.Tensor, target: torch.Tensor, * , require_nonzero_target: bool = False) -> None:
-    if pred.shape != target.shape:
-              raise ValueError(f"Shape mismatch: pred shape {pred.shape} and target shape {target.shape} must be the same.")
-      
-    if pred.numel() == 0 or target.numel() == 0:
-              raise ValueError("Input tensors must not be empty.")
-      
-    if require_nonzero_target and torch.linalg.vector_norm(target) == 0:
-              raise ValueError("Target tensor has zero norm, cannot compute relative metrics.")
 
-      
+def _validate_inputs(
+    pred: torch.Tensor, target: torch.Tensor, *, require_nonzero_target: bool = False
+) -> None:
+    if pred.shape != target.shape:
+        raise ValueError(
+            f"Shape mismatch: pred shape {pred.shape} target shape {target.shape} must be the same."
+        )
+
+    if pred.numel() == 0 or target.numel() == 0:
+        raise ValueError("Input tensors must not be empty.")
+
+    if require_nonzero_target and torch.linalg.vector_norm(target) == 0:
+        raise ValueError("Target tensor has zero norm, cannot compute relative metrics.")
+
+
 def compute_all_metrics(pred: torch.Tensor, target: torch.Tensor) -> dict[str, float]:
     """
     Computes all evaluation metrics between predictions and targets.
@@ -76,10 +83,10 @@ def compute_all_metrics(pred: torch.Tensor, target: torch.Tensor) -> dict[str, f
     """
 
     metrics = {
-        'relative_l2': relative_l2(pred, target),
-        'l_inf' : l_inf(pred, target),
-        'rrmse' : rrmse(pred, target),
-        'rmae' : rmae(pred, target)
+        "relative_l2": relative_l2(pred, target),
+        "l_inf": l_inf(pred, target),
+        "rrmse": rrmse(pred, target),
+        "rmae": rmae(pred, target),
     }
 
     return metrics
