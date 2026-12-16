@@ -27,6 +27,9 @@ def compute_all_metrics(pred: torch.Tensor, target: torch.Tensor) -> dict[str, f
     if pred.numel() == 0 or target.numel() == 0:
         raise ValueError("Input tensors must not be empty.")
 
+    if torch.linalg.vector_norm(target) == 0:
+        raise ValueError("Target tensor has zero norm, cannot compute relative metrics.")
+
     metrics = {
         'relative_l2': _relative_l2(pred, target).item(),
         'l_inf' : torch.max(torch.abs(pred - target)).item(),
@@ -47,6 +50,9 @@ def relative_l2(pred: torch.Tensor, target: torch.Tensor) -> float:
     if pred.numel() == 0 or target.numel() == 0:
         raise ValueError("Input tensors must not be empty.")
 
+    if torch.linalg.vector_norm(target) == 0:
+        raise ValueError("Target tensor has zero norm, cannot compute relative metrics.")
+
     return _relative_l2(pred, target).item()
 
 def l_inf(pred: torch.Tensor, target: torch.Tensor) -> float:
@@ -62,7 +68,10 @@ def l_inf(pred: torch.Tensor, target: torch.Tensor) -> float:
 
     if pred.numel() == 0 or target.numel() == 0:
             raise ValueError("Input tensors must not be empty.")
-    
+
+    if torch.linalg.vector_norm(target) == 0:
+            raise ValueError("Target tensor has zero norm, cannot compute relative metrics.")
+
     return torch.max(torch.abs(pred - target)).item()
 
 
@@ -79,6 +88,9 @@ def rrmse(pred: torch.Tensor, target: torch.Tensor) -> float:
 
     if pred.numel() == 0 or target.numel() == 0:
             raise ValueError("Input tensors must not be empty.")
+
+    if torch.linalg.vector_norm(target) == 0:
+            raise ValueError("Target tensor has zero norm, cannot compute relative metrics.")
     
     return (torch.sqrt(torch.mean((pred - target) ** 2)) / (torch.sqrt(torch.mean(target ** 2)))).item()
 
@@ -96,5 +108,8 @@ def rmae(pred: torch.Tensor, target: torch.Tensor) -> float:
 
     if pred.numel() == 0 or target.numel() == 0:
             raise ValueError("Input tensors must not be empty.")
-    
+
+    if torch.linalg.vector_norm(target) == 0:
+            raise ValueError("Target tensor has zero norm, cannot compute relative metrics.")
+
     return (torch.mean(torch.abs(pred - target)) / (torch.mean(torch.abs(target)))).item()
