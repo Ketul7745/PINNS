@@ -1,6 +1,6 @@
 from .base import PDE
 from collections.abc import Callable
-from autograd import grad
+from .autograd import grad
 
 import torch
 
