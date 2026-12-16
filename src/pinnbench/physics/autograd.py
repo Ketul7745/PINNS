@@ -2,7 +2,7 @@
 import torch
 
 def grad(
-    outputs: torch.Tensor, inputs: torch.Tensor, create_graph: bool = False
+    outputs: torch.Tensor, inputs: torch.Tensor, create_graph: bool = True
 ) -> torch.Tensor:
     """
     Computes the gradient of outputs with respect to inputs using PyTorch's autograd.
