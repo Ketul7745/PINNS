@@ -23,8 +23,14 @@ class Burgers1D(PDE):
             raise ValueError("Viscosity coefficient nu must be positive.")
         
         self.nu = nu
-        self.name = 'burger_1d'
-        self.domian_bounds = ([-1.0, 0.0], [1.0, 1.0])
+
+    @property
+    def name(self):
+        return 'burgers_1d'
+
+    @property
+    def domain_bounds(self):
+        return ([-1.0, 0.0], [1.0, 1.0])
 
 
     def initial_condition(self, x: torch.Tensor) -> torch.Tensor:

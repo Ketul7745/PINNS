@@ -9,12 +9,10 @@ class PDE(ABC):
     """
 
     @property
-    @abstractmethod
     def name(self) -> str:
         pass
 
     @property
-    @abstractmethod
     def domain_bounds(self) -> tuple[list[float], list[float]]:
         """
         Returns the lower and upper bounds of the domain as a tuple of two lists.
@@ -23,7 +21,6 @@ class PDE(ABC):
         pass
 
 
-    @property 
     @abstractmethod
     def residual(self, model: Callable[[torch.Tensor], torch.Tensor], coords: torch.Tensor) -> torch.Tensor:
         """
