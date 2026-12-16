@@ -21,21 +21,23 @@ class DomainScaler(torch.nn.Module):
         """
         super().__init__()
 
-        if (torch.as_tensor(lb) >= torch.as_tensor(ub)).any():
+        lb_tensor = torch.as_tensor(lb, dtype=torch.float32)
+        ub_tensor = torch.as_tensor(ub, dtype=torch.float32)
+
+        self.register_buffer('lb', lb_tensor)
+        self.register_buffer('ub', ub_tensor)
+
+        if (self.lb >= self.ub).any():
                     raise ValueError("Each lower bound must be less than the corresponding upper bound.")
 
-        if len(lb) == 0 or len(ub) == 0:
+        if len(self.lb) == 0 or len(self.ub) == 0:
             raise ValueError("Lower and upper bounds must be non-empty lists.")
 
-        if len(lb.shape) != len(ub.shape):
+        if len(self.lb.shape) != len(self.ub.shape):
             raise ValueError("Lower and upper bounds must have the same number of dimensions.")
 
-        if len(lb.shape) != 1 or len(ub.shape) != 1:
+        if len(self.lb.shape) != 1 or len(self.ub.shape) != 1:
             raise ValueError("Lower and upper bounds must be 1D lists.")
-
-        
-        self.register_buffer('lb', torch.as_tensor(lb), dtype=torch.float32)
-        self.register_buffer('ub', torch.as_tensor(ub), dtype=torch.float32)
 
 
     @property
