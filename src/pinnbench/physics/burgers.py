@@ -1,4 +1,6 @@
 from .base import PDE
+from abc import Callable
+from autograd import grad
 
 import torch
 
@@ -49,3 +51,26 @@ class Burgers1D(PDE):
             A tensor representing the boundary condition at the given temporal coordinates.
         """
         return torch.zeros_like(t)
+    
+
+    def residual(self, model: Callable[[torch.Tensor], torch.Tensor], coords: torch.Tensor) -> torch.Tensor:
+        """
+        Computes the residual of the Burgers' equation given a model and coordinates.
+
+        Args:
+            model: A callable that takes coordinates and returns the predicted solution.
+            coords: A tensor of coordinates at which to evaluate the residual."""
+
+        if coords.ndim !=2 or coords.shape[1] !=2:
+            raise ValueError(f"Input coords must be a 2D tensor with shape (N, 2), got {coords.shape}.")
+
+        if not coords.requires_grad:
+            coords = coords.clone().detach().requires_grad_(True)
+
+        u = model(coords)
+        du = grad(u, coords, create_graph=True)
+        u_x = du[:, 0:1]
+        u_t = du[:, 1:2]
+        u_xx = grad(u_x, coords, create_graph=True)[:, 0:1]
+
+        return u_t + u* u_x - self.nu * u_xx
