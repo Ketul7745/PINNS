@@ -85,4 +85,14 @@ class DomainScaler(torch.nn.Module):
                 f"Expected {self.lb.shape[0]}, got {pts.shape[-1]}."
             )
         
-        return (pts + 1.0) * (self.ub - self.lb) / 2.0 + self.lb
+        return (0.5*(pts + 1.0) * (self.ub - self.lb)) + self.lb
+
+
+    def forward(self, pts: torch.Tensor) -> torch.Tensor:
+        """
+        Forward pass for the scaler, normalizing the input points.
+
+        Args:
+            pts: A tensor of points to be normalized."""
+
+        return self.normalize(pts)
