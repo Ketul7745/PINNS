@@ -24,9 +24,6 @@ class DomainScaler(torch.nn.Module):
         lb_tensor = torch.as_tensor(lb, dtype=torch.float32)
         ub_tensor = torch.as_tensor(ub, dtype=torch.float32)
 
-        self.register_buffer('lb', lb_tensor)
-        self.register_buffer('ub', ub_tensor)
-
         if lb_tensor.ndim != 1 or ub_tensor.ndim != 1 or lb_tensor.shape != ub_tensor.shape:
             raise ValueError(f"Bounds must be 1D with matching shape, got {lb_tensor.shape} and {ub_tensor.shape}.")
         
@@ -36,6 +33,8 @@ class DomainScaler(torch.nn.Module):
         if (lb_tensor >= ub_tensor).any():
             raise ValueError("Each lower bound must be strictly less than its upper bound.")
 
+        self.register_buffer('lb', lb_tensor)
+        self.register_buffer('ub', ub_tensor)
 
     @property
     def grad_scale(self) -> torch.Tensor:
