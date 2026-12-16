@@ -1,10 +1,9 @@
-
-import torch
 from collections.abc import Callable
 
-def grad(
-    outputs: torch.Tensor, inputs: torch.Tensor, create_graph: bool = True
-) -> torch.Tensor:
+import torch
+
+
+def grad(outputs: torch.Tensor, inputs: torch.Tensor, create_graph: bool = True) -> torch.Tensor:
     """
     Computes the gradient of outputs with respect to inputs using PyTorch's autograd.
 
@@ -20,7 +19,13 @@ def grad(
     if not inputs.requires_grad:
         raise ValueError("Input tensor must have requires_grad=True.")
 
-    return torch.autograd.grad(outputs, inputs, grad_outputs=torch.ones_like(outputs), create_graph=create_graph, retain_graph=True)[0]
+    return torch.autograd.grad(
+        outputs,
+        inputs,
+        grad_outputs=torch.ones_like(outputs),
+        create_graph=create_graph,
+        retain_graph=True,
+    )[0]
 
 
 @torch.no_grad()
@@ -53,16 +58,18 @@ def finite_difference_grad(
         raise ValueError("epsilon (eps) must be a positive number")
 
     if dim < 0 or dim >= x.ndim:
-        raise ValueError(f"Dimension {dim} is out of bounds for input tensor with {x.ndim} dimensions.")
+        raise ValueError(
+            f"Dimension {dim} is out of bounds for input tensor with {x.ndim} dimensions."
+        )
 
     x_plus = x.clone()
     x_minus = x.clone()
 
-    x_plus[..., dim] +=eps
+    x_plus[..., dim] += eps
     x_minus[..., dim] -= eps
 
     if order == 1:
         return (fn(x_plus) - fn(x_minus)) / (2 * eps)
 
     if order == 2:
-        return (fn(x_plus) - 2 * fn(x) + fn(x_minus)) / (eps ** 2)
+        return (fn(x_plus) - 2 * fn(x) + fn(x_minus)) / (eps**2)

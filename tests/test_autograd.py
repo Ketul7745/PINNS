@@ -18,9 +18,7 @@ def _smooth_fn(xt: torch.Tensor) -> torch.Tensor:
 
 
 @pytest.mark.parametrize("dtype,atol", [(torch.float32, 1e-5), (torch.float64, 1e-12)])
-def test_grad_first_and_second_derivatives_separate_inputs(
-    dtype: torch.dtype, atol: float
-) -> None:
+def test_grad_first_and_second_derivatives_separate_inputs(dtype: torch.dtype, atol: float) -> None:
     torch.manual_seed(0)
     x = (2.0 * torch.rand(32, 1, dtype=dtype) - 1.0).requires_grad_(True)
     t = torch.rand(32, 1, dtype=dtype).requires_grad_(True)
