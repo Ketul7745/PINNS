@@ -1,5 +1,5 @@
 from .base import PDE
-from abc import Callable
+from collections.abc import Callable
 from autograd import grad
 
 import torch

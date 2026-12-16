@@ -1,4 +1,5 @@
-from abc import ABC, abstractmethod, Callable
+from abc import ABC, abstractmethod
+from collections.abc import Callable
 
 import torch
 
@@ -33,4 +34,4 @@ class PDE(ABC):
             coords: A tensor of coordinates at which to evaluate the residual."""
 
         pass
-    
+
