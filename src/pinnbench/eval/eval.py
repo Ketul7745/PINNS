@@ -2,7 +2,7 @@
 import torch
 
 @torch.no_grad()
-def relative_l2(pred: torch.Tensor, target: torch.Tensor, eps: float = 1e-12) -> torch.Tensor:
+def relative_l2(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
 
     _validate_inputs(pred, target, require_nonzero_target=True)
     
