@@ -20,8 +20,22 @@ class DomainScaler(torch.nn.Module):
             ub: A list of upper bounds for each dimension.
         """
         super().__init__()
-        self.register_buffer('lb', torch.tensor(lb))
-        self.register_buffer('ub', torch.tensor(ub))
+
+        if (torch.as_tensor(lb) >= torch.as_tensor(ub)).any():
+                    raise ValueError("Each lower bound must be less than the corresponding upper bound.")
+
+        if len(lb) == 0 or len(ub) == 0:
+            raise ValueError("Lower and upper bounds must be non-empty lists.")
+
+        if len(lb.shape) != len(ub.shape):
+            raise ValueError("Lower and upper bounds must have the same number of dimensions.")
+
+        if len(lb.shape) != 1 or len(ub.shape) != 1:
+            raise ValueError("Lower and upper bounds must be 1D lists.")
+
+        
+        self.register_buffer('lb', torch.as_tensor(lb), dtype=torch.float32)
+        self.register_buffer('ub', torch.as_tensor(ub), dtype=torch.float32)
 
 
     @property
@@ -45,4 +59,30 @@ class DomainScaler(torch.nn.Module):
         Returns:
             A tensor of normalized points.
         """
+
+        if pts.shape[-1] != self.lb.shape[0]:
+            raise ValueError(
+                f"Input points must have the same number of dimensions as the bounds. "
+                f"Expected {self.lb.shape[0]}, got {pts.shape[-1]}."
+            )
+        
         return 2.0 * (pts - self.lb) / (self.ub - self.lb) - 1.0
+
+
+    def denormalize(self, pts: torch.Tensor) -> torch.Tensor:
+        """
+        Denormalizes points from the range [-1, 1] back to the original domain.
+
+        Args:
+            pts: A tensor of normalized points.
+
+        Returns:
+            A tensor of denormalized points.
+        """
+        if pts.shape[-1] != self.lb.shape[0]:
+            raise ValueError(
+                f"Input points must have the same number of dimensions as the bounds. "
+                f"Expected {self.lb.shape[0]}, got {pts.shape[-1]}."
+            )
+        
+        return (pts + 1.0) * (self.ub - self.lb) / 2.0 + self.lb
