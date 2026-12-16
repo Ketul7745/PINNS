@@ -47,10 +47,10 @@ def finite_difference_grad(
     """
 
     if order not in [1, 2]:
-        raise ValueError("Order must be either 1 or 2")
+        raise ValueError("order must be either 1 or 2")
 
     if eps <= 0:
-        raise ValueError("epsilon must be a positive number")
+        raise ValueError("epsilon (eps) must be a positive number")
 
     if dim < 0 or dim >= x.ndim:
         raise ValueError(f"Dimension {dim} is out of bounds for input tensor with {x.ndim} dimensions.")
