@@ -57,9 +57,9 @@ def finite_difference_grad(
     if eps <= 0:
         raise ValueError("epsilon (eps) must be a positive number")
 
-    if dim < 0 or dim >= x.ndim:
+    if dim < 0 or dim >= x.shape[-1]:
         raise ValueError(
-            f"Dimension {dim} is out of bounds for input tensor with {x.ndim} dimensions."
+            f"Dimension {dim} is out of bounds for input tensor with {x.shape[-1]} dimensions."
         )
 
     x_plus = x.clone()
@@ -71,5 +71,4 @@ def finite_difference_grad(
     if order == 1:
         return (fn(x_plus) - fn(x_minus)) / (2 * eps)
 
-    if order == 2:
-        return (fn(x_plus) - 2 * fn(x) + fn(x_minus)) / (eps**2)
+    return (fn(x_plus) - 2 * fn(x) + fn(x_minus)) / (eps**2)
