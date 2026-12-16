@@ -3,6 +3,7 @@ from collections.abc import Callable
 
 import torch
 
+
 class PDE(ABC):
     """
     Abstract base class for defining partial differential equations
@@ -20,9 +21,10 @@ class PDE(ABC):
         """
         pass
 
-
     @abstractmethod
-    def residual(self, model: Callable[[torch.Tensor], torch.Tensor], coords: torch.Tensor) -> torch.Tensor:
+    def residual(
+        self, model: Callable[[torch.Tensor], torch.Tensor], coords: torch.Tensor
+    ) -> torch.Tensor:
         """
         Computes the residual of the PDE given a model and coordinates.
 
@@ -31,4 +33,3 @@ class PDE(ABC):
             coords: A tensor of coordinates at which to evaluate the residual."""
 
         pass
-

@@ -140,4 +140,3 @@ def test_burgers_validation_errors() -> None:
     bad_coords = torch.zeros(10, 3)
     with pytest.raises(ValueError, match="shape"):
         pde.residual(lambda x: x[:, 0:1], bad_coords)
-
