@@ -72,7 +72,7 @@ def sample_ic_bc_1d(n_ic: int, n_bc: int, x_bounds: tuple[float, float] = (-1.0,
         dtype: Data type of the output tensors."""
 
     if n_ic <= 0 or n_bc <= 0:
-        raise ValueError("Number of IC and BC points must be positive.")
+        raise ValueError("Number of n_ic and n_bc points must be positive.")
 
     rng = np.random.default_rng(seed)
 
