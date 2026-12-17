@@ -53,7 +53,24 @@ class TrainResult:
 
 
 class PINNTrainer:
-     def __init__(self, model: nn.Module, pde: PDE, config: TrainConfig | None= None):
+    def __init__(self, model: nn.Module, pde: PDE, config: TrainConfig | None= None):
           self.model = model
           self.pde = pde
-          self.config = config
+          self.config = config if config is not None else TrainConfig()
+
+    def _compute_losses(self, collocation_coords, ic_coords, ic_targets, bc_coords, bc_targets):
+
+        loss_ic = ((self.model(ic_coords) - ic_targets) **2).mean()
+        loss_bc = ((self.model(bc_coords) - bc_targets) **2 ).mean()
+
+        if self.config.w_pde > 0.0:
+             loss_pde = (self.pde.residual(self.model, collocation_coords) **2 ).mean()
+        else:
+             torch.zeroes((), dtype= loss_ic.dtype, device = loss_ic.device)
+
+        loss_total = TrainConfig.w_pde*loss_pde + TrainConfig.w_ic*loss_ic + TrainConfig.w_bc*loss_bc
+
+        return (loss_total, loss_pde, loss_ic, loss_bc)
+
+
+    
