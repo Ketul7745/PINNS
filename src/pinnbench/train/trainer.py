@@ -75,14 +75,15 @@ class PINNTrainer:
 
 
     def fit(self, collocation_coords, ic_coords, ic_targets, bc_coords, bc_targets) -> TrainResult:
-         start = time.perf_counter()
-         history = []
+        start = time.perf_counter()
+        history = []
 
-         if self.config.adam_steps > 0:
+        if self.config.adam_steps > 0:
               optimizer = torch.optim.Adam(self.model.parameters(), lr = self.config.adam_lr)
               for step in range(self.config.adam_steps):
                    optimizer.zero_grad()
-                   loss_total , loss_pde, loss_ic, loss_bc = self._compute_losses(collocation_coords, ic_coords, ic_targets, bc_coords, bc_targets)
+                   loss_total , loss_pde, loss_ic, loss_bc = self._compute_losses(collocation_coords, 
+                                                                                  ic_coords, ic_targets, bc_coords, bc_targets)
                    loss_total.backward()
                    optimizer.step()
                    adam_final_loss = loss_total.item()
@@ -90,6 +91,29 @@ class PINNTrainer:
                    if step == 0 or ((step+1)% self.config.log_every == 0):
                         history.append({'step': float(step), 'loss_total': loss_total, 'loss_pde': loss_pde, 
                                         'loss_ic': loss_ic, 'loss_bc': loss_bc})
-                        
+
+        if self.config.lbfgs_max_iter > 0:
+             # cast model and coords and targets to float64 all 6:
+
+             lbfgs = torch.optim.LBFGS(self.model.parameters(), max_iten = self.config.lbfgs_max_iter, line_search_fn= 'strong_wolfe')
+
+             def closure():
+                  lbfgs.zero_grad()
+                  loss_total , loss_pde, loss_ic, loss_bc = self._compute_losses(collocation_coords, 
+                                                                                 ic_coords, ic_targets, bc_coords, bc_targets)
+                  loss_total.backward()
+                  return loss_total
+
+             loss = lbfgs.step(closure)
+             loss_total , loss_pde, loss_ic, loss_bc = self._compute_losses(collocation_coords,
+                                                                             ic_coords, ic_targets, bc_coords, bc_targets)
+
+             history.append({'step': float(step), 'loss_total': loss_total, 'loss_pde': loss_pde, 
+                                                     'loss_ic': loss_ic, 'loss_bc': loss_bc})
+             
+             
+
+
+
 
               
