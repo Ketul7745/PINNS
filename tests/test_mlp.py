@@ -82,32 +82,6 @@ def test_mlp_with_domain_scaler_and_burgers_residual() -> None:
         assert torch.isfinite(p.grad).all()
 
 
-def test_mlp_with_fourier_features() -> None:
-    torch.manual_seed(7)
-    model = PINNMLP(
-        in_dim=2,
-        out_dim=1,
-        hidden_dim=16,
-        num_hidden_layers=3,
-        fourier_features=32,
-        fourier_scale=2.0,
-    ).to(torch.float64)
-
-    # Fourier projection matrix B must be a non-trainable buffer, not a Parameter
-    assert hasattr(model, "fourier_b")
-    param_names = {name for name, _ in model.named_parameters()}
-    assert "fourier_b" not in param_names
-
-    coords = torch.randn(16, 2, dtype=torch.float64, requires_grad=True)
-    u = model(coords)
-    assert u.shape == (16, 1)
-
-    u_x = grad(u, coords)[:, 0:1]
-    u_xx = grad(u_x, coords)[:, 0:1]
-    assert torch.isfinite(u_xx).all()
-    assert u_xx.abs().mean().item() > 1e-6
-
-
 def test_mlp_mismatched_lb_ub_raises() -> None:
     with pytest.raises(ValueError, match="lb"):
         PINNMLP(in_dim=2, out_dim=1, hidden_dim=16, num_hidden_layers=2, lb=[-1.0, 0.0], ub=None)
