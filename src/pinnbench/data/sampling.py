@@ -59,7 +59,7 @@ def sample_domain(
 
 def sample_ic_bc_1d(n_ic: int, n_bc: int, x_bounds: tuple[float, float] = (-1.0, 1.0),
                     t_bounds: tuple[float, float] = (0.0, 1.0), *, seed: int | None = None, 
-                    dtype: torch.dtype = torch.float32)-> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+                    dtype: torch.dtype = torch.float32)-> tuple[torch.Tensor, torch.Tensor]:
     """
     Samples initial condition (IC) and boundary condition (BC) points for a 1D domain.
 
@@ -81,6 +81,15 @@ def sample_ic_bc_1d(n_ic: int, n_bc: int, x_bounds: tuple[float, float] = (-1.0,
 
     ic_coords = torch.cat([x,t], dim=1)
 
-    
+    n_left = n_bc // 2
+    n_right = n_bc - n_left
+
+    n_left = torch.full((n_left, 1), x_bounds[0]).uniform(t_bounds[0], t_bounds[1], size=(n_left, 1))
+    n_right = torch.full((n_right, 1), x_bounds[1]).uniform(t_bounds[0], t_bounds[1], size=(n_right, 1))
+
+    bc_coords = torch.cat([n_left, n_right], dim=0)
+
+    return (ic_coords, bc_coords)
+
 
     
