@@ -76,8 +76,8 @@ def sample_ic_bc_1d(n_ic: int, n_bc: int, x_bounds: tuple[float, float] = (-1.0,
 
     rng = np.random.default_rng(seed)
 
-    x = rng.uniform(x_bounds[0], x_bounds[1], size=(n_ic))
-    t = torch.full((n_ic ), t_bounds[0])
+    x = torch.as_tensor(rng.uniform(x_bounds[0], x_bounds[1], size=(n_ic, 1)), dtype=dtype)
+    t = torch.full((n_ic, 1), t_bounds[0], dtype=dtype)
 
     ic_coords = torch.cat([x,t], dim=1)
 
