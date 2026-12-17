@@ -6,6 +6,7 @@ import argparse
 from collections.abc import Sequence
 
 from pinnbench import __version__
+from pinnbench.benchmarks import run_burgers_reproduction
 
 EXPERIMENTS: dict[str, str] = {
     "burgers": "1D Burgers' equation (Raissi et al., 2019) [P1]",
@@ -55,6 +56,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional random seed override.",
     )
+    reproduce_parser.add_argument(
+        "--output-csv",
+        type=str,
+        default=None,
+        help="Optional CSV path to append experiment metrics.",
+    )
 
     return parser
 
@@ -70,6 +77,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "reproduce":
+        if args.experiment == "burgers":
+            summary = run_burgers_reproduction(
+                config_path=args.config,
+                seed=args.seed,
+                output_csv=args.output_csv,
+            )
+            print("1D Burgers' Equation Reproduction (Raissi et al., 2019)")
+            print(f"  Adam final loss  : {summary['adam_final_loss']:.3e}")
+            print(f"  L-BFGS final loss: {summary['lbfgs_final_loss']:.3e}")
+            print(f"  Relative L2 error: {summary['relative_l2']:.4e}  (paper: 6.7e-04)")
+            print(f"  L_inf error      : {summary['l_inf']:.4e}")
+            print(f"  rRMSE            : {summary['rrmse']:.4e}")
+            print(f"  rMAE             : {summary['rmae']:.4e}")
+            print(f"  Wall-clock time  : {summary['wall_time_s']:.2f} s")
+            return 0
+
         print(
             f"Experiment '{args.experiment}' is registered but not implemented yet "
             f"({EXPERIMENTS[args.experiment]})."
