@@ -2,6 +2,7 @@ from dataclass import dataclass
 
 import torch
 from pathlib import Path
+import yaml
 
 
 @dataclass 
@@ -33,3 +34,9 @@ class TrainConfig:
 
         if not path.exists():
                 raise FileNotFoundError(f"The specified file does not exist: {path}")
+
+        with path.open( "r", encoding="utf-8") as file:
+            data = yaml.safe_load(file)
+
+        return cls(**data)
+    
