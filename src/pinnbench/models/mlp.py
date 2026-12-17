@@ -67,7 +67,7 @@ class PINNMLP(nn.Module):
         # Define the network architecture
 
         self.input_layer = nn.Linear(in_dim, hidden_dim)
-        self.hidden_layers = nn.ModuleList(nn.Linear(hidden_dim, hidden_dim) for _ in range(num_hidden_layers))
+        self.hidden_layers = nn.ModuleList(nn.Linear(hidden_dim, hidden_dim) for _ in range(num_hidden_layers-1))
         self.output_layer = nn.Linear(hidden_dim, out_dim)
         self.act = activation
 
