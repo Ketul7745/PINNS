@@ -1,10 +1,9 @@
-
 from collections.abc import Sequence
 
 import torch
 from torch import nn
-from pinnbench.physics.scaling import DomainScaler
 
+from pinnbench.physics.scaling import DomainScaler
 
 
 class PINNMLP(nn.Module):
@@ -32,7 +31,6 @@ class PINNMLP(nn.Module):
         ub: Sequence[float] | None = None,
     ) -> None:
         super().__init__()
-            
 
         if num_hidden_layers < 1:
             raise ValueError("num_hidden_layers must be at least 1.")
@@ -41,16 +39,18 @@ class PINNMLP(nn.Module):
             raise ValueError("hidden_dim must be at least 1.")
 
         # Define the activation function
-        if activation == 'tanh':
+        if activation == "tanh":
             self.activation_fn = nn.Tanh()
 
-        elif activation == 'relu':
-            raise ValueError("ReLU activation is not recommended for PINNs due to its piecewise linear nature.")
+        elif activation == "relu":
+            raise ValueError(
+                "ReLU activation is not recommended for PINNs due to its piecewise linear nature."
+            )
 
-        elif activation == 'silu':
+        elif activation == "silu":
             self.activation_fn = nn.SiLU()
 
-        elif activation == 'mish':
+        elif activation == "mish":
             self.activation_fn = nn.Mish()
 
         else:
@@ -67,7 +67,9 @@ class PINNMLP(nn.Module):
         # Define the network architecture
 
         self.input_layer = nn.Linear(in_dim, hidden_dim)
-        self.hidden_layers = nn.ModuleList(nn.Linear(hidden_dim, hidden_dim) for _ in range(num_hidden_layers-1))
+        self.hidden_layers = nn.ModuleList(
+            nn.Linear(hidden_dim, hidden_dim) for _ in range(num_hidden_layers - 1)
+        )
         self.output_layer = nn.Linear(hidden_dim, out_dim)
         self.act = activation
 
@@ -75,7 +77,6 @@ class PINNMLP(nn.Module):
             if isinstance(module, nn.Linear):
                 nn.init.xavier_uniform_(module.weight)
                 nn.init.zeros_(module.bias)
-
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
 
