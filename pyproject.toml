@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pinnbench"
-version = "0.1.0"
+version = "0.2.0"
 description = "A verifiable, benchmarked, open-source library for Physics-Informed Neural Networks."
 readme = "README.md"
 license = { file = "LICENSE" }
