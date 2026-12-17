@@ -143,6 +143,9 @@ class PINNTrainer:
             lbfgs = torch.optim.LBFGS(
                 self.model.parameters(),
                 max_iter=self.config.lbfgs_max_iter,
+                history_size=50,
+                tolerance_grad=1e-9,
+                tolerance_change=0.0,
                 line_search_fn="strong_wolfe",
             )
 
