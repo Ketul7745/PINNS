@@ -1,8 +1,11 @@
-from dataclass import dataclass
+from dataclasses import dataclass
+from __future__ import annotations
 
 import torch
+from torch import nn
 from pathlib import Path
 import yaml
+from pinnbench.physics.base import PDE
 
 
 @dataclass 
@@ -12,19 +15,19 @@ class TrainConfig:
     lbfgs_max_iter: int = 5000
     w_pde: float = 1.0
     w_ic: float = 1.0
-    w_bc = float = 1.0
+    w_bc: float = 1.0
     lbfgs_float64: bool = True
     log_every: int = 100
     seed : int = 42
 
     def __post_init__(self) -> None:
-        if self.adam_steps<= 0:
+        if self.adam_steps< 0:
             raise ValueError(f'adam_steps are negative or zero')
 
-        if self.adam_lr <= 0:
+        if self.adam_lr < 0:
             raise ValueError(f'adam_lr is negative or zero')
 
-        if self.lbfgs_max_iter <= 0:
+        if self.lbfgs_max_iter < 0:
             raise ValueError(f'lbfgs_max_iter is negative or zero')
 
 
@@ -48,11 +51,9 @@ class TrainResult:
      lbfgs_final_loss: float
      wall_time_s: float
 
-     def __post_init__(self) -> None:
-          if not all(key in self.history for key in ["step", "loss_total", "loss_pde", "loss_ic", "loss_bc"]):
-                  raise ValueError(
-                      f"The history file must contain 'step', 'loss_total', loss pde, loss ic and loss bc keys. \
-                      Found keys: {list(self.history.keys())}"
-                  )
 
-    
+class PINNTrainer:
+     def __init__(self, model: nn.Module, pde: PDE, config: TrainConfig | None= None):
+          self.model = model
+          self.pde = pde
+          self.config = config
