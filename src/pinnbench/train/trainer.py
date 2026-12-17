@@ -1,6 +1,7 @@
 from dataclass import dataclass
 
 import torch
+from pathlib import Path
 
 
 @dataclass 
@@ -25,4 +26,10 @@ class TrainConfig:
         if self.lbfgs_max_iter <= 0:
             raise ValueError(f'lbfgs_max_iter is negative or zero')
 
-        
+
+    @classmethod
+    def from_yaml(cls, path: str | Path) -> TrainConfig:
+        path = Path(path)
+
+        if not path.exists():
+                raise FileNotFoundError(f"The specified file does not exist: {path}")
