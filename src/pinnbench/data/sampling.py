@@ -42,7 +42,7 @@ def sample_domain(
         torch.manual_seed(seed)
 
     if method == 'uniform':
-        return torch.as_tensor(np.random.default_rng(seed).uniform(lb, ub, size=(n, len(lb))))
+        return torch.as_tensor(np.random.default_rng(seed).uniform(lb, ub, size=(n, len(lb))),dtype = dtype)
 
     if method == 'lhs':
         sampler = qmc.LatinHypercube(d=len(lb), seed = seed)
@@ -55,5 +55,32 @@ def sample_domain(
         sample_scaled = qmc.scale(sampler.random(n), lb, ub)
 
         return torch.as_tensor(sample_scaled, dtype=dtype)
+
+
+def sample_ic_bc_1d(n_ic: int, n_bc: int, x_bounds: tuple[float, float] = (-1.0, 1.0),
+                    t_bounds: tuple[float, float] = (0.0, 1.0), *, seed: int | None = None, 
+                    dtype: torch.dtype = torch.float32)-> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """
+    Samples initial condition (IC) and boundary condition (BC) points for a 1D domain.
+
+    Args:
+        n_ic: Number of initial condition points to sample.
+        n_bc: Number of boundary condition points to sample.
+        x_bounds: Tuple specifying the lower and upper bounds for the spatial dimension.
+        t_bounds: Tuple specifying the lower and upper bounds for the temporal dimension.
+        seed: Random seed for reproducibility.
+        dtype: Data type of the output tensors."""
+
+    if n_ic <= 0 or n_bc <= 0:
+        raise ValueError("Number of IC and BC points must be positive.")
+
+    rng = np.random.default_rng(seed)
+
+    x = rng.uniform(x_bounds[0], x_bounds[1], size=(n_ic))
+    t = torch.full((n_ic ), t_bounds[0])
+
+    ic_coords = torch.cat([x,t], dim=1)
+
+    
 
     
