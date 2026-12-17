@@ -22,6 +22,7 @@ class TrainConfig:
     lbfgs_float64: bool = True
     log_every: int = 100
     seed: int = 42
+    verbose: bool = False
 
     def __post_init__(self) -> None:
         if self.adam_steps < 0:
@@ -120,6 +121,15 @@ class PINNTrainer:
                             "loss_bc": loss_bc.item(),
                         }
                     )
+                    if self.config.verbose:
+                        print(
+                            f"[Adam {step + 1:>5}/{self.config.adam_steps}] "
+                            f"total={loss_total.item():.3e} "
+                            f"pde={loss_pde.item():.3e} "
+                            f"ic={loss_ic.item():.3e} "
+                            f"bc={loss_bc.item():.3e}",
+                            flush=True,
+                        )
 
         if self.config.lbfgs_max_iter > 0:
             if self.config.lbfgs_float64:
@@ -133,15 +143,33 @@ class PINNTrainer:
             lbfgs = torch.optim.LBFGS(
                 self.model.parameters(),
                 max_iter=self.config.lbfgs_max_iter,
+                history_size=50,
+                tolerance_grad=1e-9,
+                tolerance_change=0.0,
                 line_search_fn="strong_wolfe",
             )
 
+            lbfgs_evals = 0
+
             def closure() -> torch.Tensor:
+                nonlocal lbfgs_evals
                 lbfgs.zero_grad()
-                loss_total, _, _, _ = self._compute_losses(
+                loss_total, loss_pde, loss_ic, loss_bc = self._compute_losses(
                     collocation_coords, ic_coords, ic_targets, bc_coords, bc_targets
                 )
                 loss_total.backward()
+                lbfgs_evals += 1
+                if self.config.verbose and (
+                    lbfgs_evals == 1 or lbfgs_evals % self.config.log_every == 0
+                ):
+                    print(
+                        f"[L-BFGS eval {lbfgs_evals:>5}] "
+                        f"total={loss_total.item():.3e} "
+                        f"pde={loss_pde.item():.3e} "
+                        f"ic={loss_ic.item():.3e} "
+                        f"bc={loss_bc.item():.3e}",
+                        flush=True,
+                    )
                 return loss_total
 
             lbfgs.step(closure)

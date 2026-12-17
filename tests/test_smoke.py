@@ -14,4 +14,4 @@ def test_cli_list_succeeds() -> None:
 
 
 def test_cli_reproduce_unimplemented_returns_nonzero() -> None:
-    assert main(["reproduce", "burgers"]) == 1
+    assert main(["reproduce", "convection"]) == 1
