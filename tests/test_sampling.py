@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from pinnbench.data import sample_domain
+from pinnbench.data import sample_domain, sample_ic_bc_1d
 
 
 @pytest.mark.parametrize("method", ["uniform", "lhs", "sobol"])
@@ -55,3 +55,48 @@ def test_sample_domain_validation_errors() -> None:
 
     with pytest.raises(ValueError, match="bound"):
         sample_domain(16, [0.0, 1.0], [2.0])
+
+
+def test_sample_ic_bc_1d_coordinates_and_determinism() -> None:
+    ic_a, bc_a = sample_ic_bc_1d(
+        n_ic=50,
+        n_bc=50,
+        x_bounds=(-1.0, 1.0),
+        t_bounds=(0.0, 1.0),
+        seed=42,
+        dtype=torch.float64,
+    )
+    ic_b, bc_b = sample_ic_bc_1d(
+        n_ic=50,
+        n_bc=50,
+        x_bounds=(-1.0, 1.0),
+        t_bounds=(0.0, 1.0),
+        seed=42,
+        dtype=torch.float64,
+    )
+
+    assert ic_a.shape == (50, 2)
+    assert bc_a.shape == (50, 2)
+    assert ic_a.dtype == torch.float64
+    assert torch.equal(ic_a, ic_b)
+    assert torch.equal(bc_a, bc_b)
+
+    # IC points lie on t = t_min with x in [x_min, x_max]
+    assert torch.all(ic_a[:, 1] == 0.0)
+    assert (ic_a[:, 0] >= -1.0).all() and (ic_a[:, 0] <= 1.0).all()
+
+    # BC points lie on x = x_min or x = x_max with t in [t_min, t_max]
+    on_left = bc_a[:, 0] == -1.0
+    on_right = bc_a[:, 0] == 1.0
+    assert (on_left | on_right).all()
+    assert on_left.sum().item() == 25
+    assert on_right.sum().item() == 25
+    assert (bc_a[:, 1] >= 0.0).all() and (bc_a[:, 1] <= 1.0).all()
+
+
+def test_sample_ic_bc_1d_validation_errors() -> None:
+    with pytest.raises(ValueError, match="n_ic"):
+        sample_ic_bc_1d(0, 10)
+
+    with pytest.raises(ValueError, match="n_bc"):
+        sample_ic_bc_1d(10, 0)
