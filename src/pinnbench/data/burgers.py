@@ -14,11 +14,14 @@ class BurgersDataset:
     t: torch.Tensor
     u: torch.Tensor
 
-    X, T = torch.meshgrid(self.x.squeeze(-1), self.t.squeeze(-1), indexing="ij")
+    @property
+    def coords(self) -> torch.Tensor:
+        X, T = torch.meshgrid(self.x.squeeze(-1), self.t.squeeze(-1), indexing="ij")
+        return torch.stack([X.reshape(-1), T.reshape(-1)], dim=1)
 
-    # Both X and T now have shape (Nx, Nt) — matching u[i, j] exactly!
-    coords = torch.stack([X.reshape(-1), T.reshape(-1)], dim=1)  # (Nx * Nt, 2)
-    values = self.u.reshape(-1, 1)                                # (Nx * Nt, 1)
+    @property
+    def values(self) -> torch.Tensor:
+        return self.u.reshape(-1, 1)
 
     def split_by_time(self, t_cut: float) -> tuple[tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor]]:
         """
@@ -35,11 +38,11 @@ class BurgersDataset:
             )
 
         
-        train_mask = coords[:, 1] <= t_cut
-        val_mask = coords[:, 1] > t_cut
+        train_mask = self.coords[:, 1] <= t_cut
+        val_mask = self.coords[:, 1] > t_cut
 
-        return (coords[train_mask], values[train_mask]),(coords[val_mask], 
-                                                        values[val_mask])
+        return (self.coords[train_mask], self.values[train_mask]),(self.coords[val_mask], 
+                                                        self.values[val_mask])
 
 
 def load_burgers_mat(path, *, dtype=torch.float32) -> BurgersDataset:
