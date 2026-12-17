@@ -82,6 +82,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 config_path=args.config,
                 seed=args.seed,
                 output_csv=args.output_csv,
+                verbose=True,
             )
             print("1D Burgers' Equation Reproduction (Raissi et al., 2019)")
             print(f"  Adam final loss  : {summary['adam_final_loss']:.3e}")

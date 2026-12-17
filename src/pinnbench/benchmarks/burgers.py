@@ -84,11 +84,14 @@ def run_burgers_reproduction(
     device: str | torch.device | None = None,
     data_path: str | Path = "data/raw/burgers_shock.mat",
     output_csv: str | Path | None = None,
+    verbose: bool = False,
 ) -> dict[str, float]:
     """Run the 1D Burgers' PINN reproduction and return evaluation metrics."""
     cfg = _load_experiment_config(config_path)
     if seed is not None:
         cfg["train"]["seed"] = seed
+    if verbose:
+        cfg["train"]["verbose"] = True
 
     train_cfg = TrainConfig(**cfg["train"])
     set_seed(train_cfg.seed)
@@ -97,6 +100,13 @@ def run_burgers_reproduction(
         dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     else:
         dev = torch.device(device)
+
+    if train_cfg.verbose:
+        print(
+            f"Running Burgers' reproduction on device={dev}, seed={train_cfg.seed}, "
+            f"N_f={cfg['data']['n_colloc']}",
+            flush=True,
+        )
 
     pde = Burgers1D()
     lb, ub = pde.domain_bounds
