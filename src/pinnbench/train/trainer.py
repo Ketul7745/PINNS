@@ -14,4 +14,15 @@ class TrainConfig:
     lbfgs_float64: bool = True
     log_every: int = 100
     seed : int = 42
-    
+
+    def __post_init__(self) -> None:
+        if self.adam_steps<= 0:
+            raise ValueError(f'adam_steps are negative or zero')
+
+        if self.adam_lr <= 0:
+            raise ValueError(f'adam_lr is negative or zero')
+
+        if self.lbfgs_max_iter <= 0:
+            raise ValueError(f'lbfgs_max_iter is negative or zero')
+
+        
