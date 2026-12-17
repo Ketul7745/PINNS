@@ -79,11 +79,9 @@ class PINNMLP(nn.Module):
                 nn.init.zeros_(module.bias)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-
         if self.scaler is not None:
             x = self.scaler(x)
-            x = self.activation_fn(self.input_layer(x))
-            for layer in self.hidden_layers:
-                x = self.activation_fn(layer(x))
-
-            return self.output_layer(x)
+        x = self.activation_fn(self.input_layer(x))
+        for layer in self.hidden_layers:
+            x = self.activation_fn(layer(x))
+        return self.output_layer(x)
