@@ -39,4 +39,20 @@ class TrainConfig:
             data = yaml.safe_load(file)
 
         return cls(**data)
+
+
+@dataclass
+class TrainResult:
+     history: list[dict[str, float]]
+     adam_final_loss : float
+     lbfgs_final_loss: float
+     wall_time_s: float
+
+     def __post_init__(self) -> None:
+          if not all(key in self.history for key in ["step", "loss_total", "loss_pde", "loss_ic", "loss_bc"]):
+                  raise ValueError(
+                      f"The history file must contain 'step', 'loss_total', loss pde, loss ic and loss bc keys. \
+                      Found keys: {list(self.history.keys())}"
+                  )
+
     
