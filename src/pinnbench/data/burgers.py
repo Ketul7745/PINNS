@@ -56,6 +56,8 @@ def load_burgers_mat(path, *, dtype=torch.float32) -> BurgersDataset:
     Returns:
         A BurgersDataset instance.
     """
+    path = Path(path)
+
     if not path.exists():
         raise FileNotFoundError(f"The specified file does not exist: {path}")
     
@@ -68,7 +70,7 @@ def load_burgers_mat(path, *, dtype=torch.float32) -> BurgersDataset:
     
     x = (torch.as_tensor(np.real(mat['x'], dtype=dtype))).reshape(-1, 1)
     t = (torch.as_tensor(np.real(mat['t'], dtype=dtype))).reshape(-1, 1)
-    u = (torch.as_tensor(np.real(mat['u'], dtype=dtype)))
+    u = (torch.as_tensor(np.real(mat['usol'], dtype=dtype)))
 
     return BurgersDataset(x=x, t=t, u=u)
 
