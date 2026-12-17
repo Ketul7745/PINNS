@@ -35,7 +35,7 @@ class BurgersDataset:
             t_cut: The time value to split the dataset. Points with t <= t_cut go to training,
                 and points with t > t_cut go to validation."""
 
-        if not (self.t.min() <= t_cut <= self.t.max()):
+        if not (self.t.min() < t_cut < self.t.max()):
             raise ValueError(
                 f"t_cut must be within the range of the dataset's time values: "
                 f"[{self.t.min().item()}, {self.t.max().item()}], got {t_cut}."
