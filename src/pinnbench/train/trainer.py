@@ -6,6 +6,7 @@ from torch import nn
 from pathlib import Path
 import yaml
 from pinnbench.physics.base import PDE
+import time
 
 
 @dataclass 
@@ -68,9 +69,27 @@ class PINNTrainer:
         else:
              torch.zeroes((), dtype= loss_ic.dtype, device = loss_ic.device)
 
-        loss_total = TrainConfig.w_pde*loss_pde + TrainConfig.w_ic*loss_ic + TrainConfig.w_bc*loss_bc
+        loss_total = self.config.w_pde*loss_pde + self.config.w_ic*loss_ic + self.config.w_bc*loss_bc
 
         return (loss_total, loss_pde, loss_ic, loss_bc)
 
 
-    
+    def fit(self, collocation_coords, ic_coords, ic_targets, bc_coords, bc_targets) -> TrainResult:
+         start = time.perf_counter()
+         history = []
+
+         if self.config.adam_steps > 0:
+              optimizer = torch.optim.Adam(self.model.parameters(), lr = self.config.adam_lr)
+              for step in range(self.config.adam_steps):
+                   optimizer.zero_grad()
+                   loss_total , loss_pde, loss_ic, loss_bc = self._compute_losses(collocation_coords, ic_coords, ic_targets, bc_coords, bc_targets)
+                   loss_total.backward()
+                   optimizer.step()
+                   adam_final_loss = loss_total.item()
+
+                   if step == 0 or ((step+1)% self.config.log_every == 0):
+                        history.append({'step': float(step), 'loss_total': loss_total, 'loss_pde': loss_pde, 
+                                        'loss_ic': loss_ic, 'loss_bc': loss_bc})
+                        
+
+              
