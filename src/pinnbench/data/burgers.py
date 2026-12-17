@@ -7,6 +7,10 @@ import torch
 import urllib.request
 from pathlib import Path
 
+RAISSI_BURGERS_URL = (
+    "https://raw.githubusercontent.com/maziarraissi/PINNs/master/appendix/Data/burgers_shock.mat"
+)
+
 
 @dataclass(frozen=True)
 class BurgersDataset:
