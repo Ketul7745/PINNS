@@ -84,10 +84,15 @@ def sample_ic_bc_1d(n_ic: int, n_bc: int, x_bounds: tuple[float, float] = (-1.0,
     n_left = n_bc // 2
     n_right = n_bc - n_left
 
-    n_left = torch.full((n_left, 1), x_bounds[0]).uniform(t_bounds[0], t_bounds[1], size=(n_left, 1))
-    n_right = torch.full((n_right, 1), x_bounds[1]).uniform(t_bounds[0], t_bounds[1], size=(n_right, 1))
+    n_left_t = torch.as_tensor(rng.uniform(t_bounds[0], t_bounds[1], size=(n_left, 1)), dtype=dtype)
+    n_right_t = torch.as_tensor(rng.uniform(t_bounds[0], t_bounds[1], size=(n_right, 1)), dtype=dtype)
+    n_left_x = torch.full((n_left, 1), x_bounds[0], dtype=dtype)
+    n_right_x = torch.full((n_right, 1), x_bounds[1], dtype=dtype)
 
-    bc_coords = torch.cat([n_left, n_right], dim=0)
+    n_left_bc = torch.cat([n_left_x, n_left_t], dim=1)
+    n_right_bc = torch.cat([n_right_x, n_right_t], dim=1)
+
+    bc_coords = torch.cat([n_left_bc, n_right_bc], dim=0)
 
     return (ic_coords, bc_coords)
 
