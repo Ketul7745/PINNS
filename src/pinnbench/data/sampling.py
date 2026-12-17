@@ -22,7 +22,7 @@ def sample_domain(
         seed: Random seed for reproducibility (only used for random sampling).
         dtype: Data type of the output tensor."""
 
-    if n <=0:
+    if n <= 0:
         raise ValueError("Number of points to sample must be positive.")
 
     lb_tensor = torch.as_tensor(lb, dtype=dtype)
@@ -37,30 +37,43 @@ def sample_domain(
         )
 
     if (lb_tensor >= ub_tensor).any():
-        raise ValueError("Each lower bound must be less than or equal to its corresponding upper bound.")
+        raise ValueError(
+            "Each lower bound must be less than or equal to its corresponding upper bound."
+        )
 
-    if method not in ['uniform', 'lhs', 'sobol']:
-        raise ValueError(f"Unsupported sampling method '{method}'. Supported methods are 'uniform', 'lhs', and 'sobol'.")
+    if method not in ["uniform", "lhs", "sobol"]:
+        raise ValueError(
+            f"Unsupported sampling method '{method}'"
+            f"Supported methods are 'uniform', 'lhs', and 'sobol'."
+        )
 
-    if method == 'uniform':
-        return torch.as_tensor(np.random.default_rng(seed).uniform(lb, ub, size=(n, len(lb))),dtype = dtype)
+    if method == "uniform":
+        return torch.as_tensor(
+            np.random.default_rng(seed).uniform(lb, ub, size=(n, len(lb))), dtype=dtype
+        )
 
-    if method == 'lhs':
-        sampler = qmc.LatinHypercube(d=len(lb), seed = seed)
+    if method == "lhs":
+        sampler = qmc.LatinHypercube(d=len(lb), seed=seed)
         sample_scaled = qmc.scale(sampler.random(n), lb, ub)
 
         return torch.as_tensor(sample_scaled, dtype=dtype)
 
-    if method == 'sobol':
+    if method == "sobol":
         sampler = qmc.Sobol(d=len(lb), scramble=True, seed=seed)
         sample_scaled = qmc.scale(sampler.random(n), lb, ub)
 
         return torch.as_tensor(sample_scaled, dtype=dtype)
 
 
-def sample_ic_bc_1d(n_ic: int, n_bc: int, x_bounds: tuple[float, float] = (-1.0, 1.0),
-                    t_bounds: tuple[float, float] = (0.0, 1.0), *, seed: int | None = None, 
-                    dtype: torch.dtype = torch.float32)-> tuple[torch.Tensor, torch.Tensor]:
+def sample_ic_bc_1d(
+    n_ic: int,
+    n_bc: int,
+    x_bounds: tuple[float, float] = (-1.0, 1.0),
+    t_bounds: tuple[float, float] = (0.0, 1.0),
+    *,
+    seed: int | None = None,
+    dtype: torch.dtype = torch.float32,
+) -> tuple[torch.Tensor, torch.Tensor]:
     """
     Samples initial condition (IC) and boundary condition (BC) points for a 1D domain.
 
@@ -80,13 +93,15 @@ def sample_ic_bc_1d(n_ic: int, n_bc: int, x_bounds: tuple[float, float] = (-1.0,
     x = torch.as_tensor(rng.uniform(x_bounds[0], x_bounds[1], size=(n_ic, 1)), dtype=dtype)
     t = torch.full((n_ic, 1), t_bounds[0], dtype=dtype)
 
-    ic_coords = torch.cat([x,t], dim=1)
+    ic_coords = torch.cat([x, t], dim=1)
 
     n_left = n_bc // 2
     n_right = n_bc - n_left
 
     n_left_t = torch.as_tensor(rng.uniform(t_bounds[0], t_bounds[1], size=(n_left, 1)), dtype=dtype)
-    n_right_t = torch.as_tensor(rng.uniform(t_bounds[0], t_bounds[1], size=(n_right, 1)), dtype=dtype)
+    n_right_t = torch.as_tensor(
+        rng.uniform(t_bounds[0], t_bounds[1], size=(n_right, 1)), dtype=dtype
+    )
     n_left_x = torch.full((n_left, 1), x_bounds[0], dtype=dtype)
     n_right_x = torch.full((n_right, 1), x_bounds[1], dtype=dtype)
 
@@ -96,6 +111,3 @@ def sample_ic_bc_1d(n_ic: int, n_bc: int, x_bounds: tuple[float, float] = (-1.0,
     bc_coords = torch.cat([n_left_bc, n_right_bc], dim=0)
 
     return (ic_coords, bc_coords)
-
-
-    
