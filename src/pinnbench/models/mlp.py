@@ -1,5 +1,5 @@
 
-from typing import Sequence
+from collections.abc import Sequence
 
 import torch
 from torch import nn
@@ -75,3 +75,14 @@ class PINNMLP(nn.Module):
             if isinstance(module, nn.Linear):
                 nn.init.xavier_uniform_(module.weight)
                 nn.init.zeros_(module.bias)
+
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+
+        if self.scaler is not None:
+            x = self.scaler(x)
+            x = self.activation_fn(self.input_layer(x))
+            for layer in self.hidden_layers:
+                x = self.activation_fn(layer(x))
+
+            return self.output_layer(x)
