@@ -31,6 +31,11 @@ def sample_domain(
     if lb_tensor.numel() == 0 or ub_tensor.numel() == 0:
         raise ValueError("Lower and upper bounds must not be empty.")
 
+    if lb_tensor.ndim != 1 or ub_tensor.ndim != 1 or lb_tensor.shape != ub_tensor.shape:
+        raise ValueError(
+            f"bgit ound must be 1D with matching shape, {lb_tensor.shape} and {ub_tensor.shape}."
+        )
+
     if (lb_tensor > ub_tensor).any():
         raise ValueError("Each lower bound must be less than or equal to its corresponding upper bound.")
 
