@@ -36,15 +36,11 @@ def sample_domain(
             f"bound must be 1D with matching shape, {lb_tensor.shape} and {ub_tensor.shape}."
         )
 
-    if (lb_tensor > ub_tensor).any():
+    if (lb_tensor >= ub_tensor).any():
         raise ValueError("Each lower bound must be less than or equal to its corresponding upper bound.")
 
     if method not in ['uniform', 'lhs', 'sobol']:
         raise ValueError(f"Unsupported sampling method '{method}'. Supported methods are 'uniform', 'lhs', and 'sobol'.")
-
-    if seed is None:
-        seed = 42
-        torch.manual_seed(seed)
 
     if method == 'uniform':
         return torch.as_tensor(np.random.default_rng(seed).uniform(lb, ub, size=(n, len(lb))),dtype = dtype)
