@@ -1,11 +1,11 @@
 
+import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import scipy.io
 import torch
-import urllib.request
-from pathlib import Path
 
 RAISSI_BURGERS_URL = (
     "https://raw.githubusercontent.com/maziarraissi/PINNs/master/appendix/Data/burgers_shock.mat"
@@ -27,7 +27,8 @@ class BurgersDataset:
     def values(self) -> torch.Tensor:
         return self.u.reshape(-1, 1)
 
-    def split_by_time(self, t_cut: float) -> tuple[tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor]]:
+    def split_by_time(self, t_cut: float) -> tuple[
+        tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor]]:
         """
         Splits the dataset into training and validation sets based on a temporal cutoff.
 
@@ -41,11 +42,11 @@ class BurgersDataset:
                 f"[{self.t.min().item()}, {self.t.max().item()}], got {t_cut}."
             )
 
-        
+
         train_mask = self.coords[:, 1] <= t_cut
         val_mask = self.coords[:, 1] > t_cut
 
-        return (self.coords[train_mask], self.values[train_mask]),(self.coords[val_mask], 
+        return (self.coords[train_mask], self.values[train_mask]),(self.coords[val_mask],
                                                         self.values[val_mask])
 
 
@@ -64,14 +65,14 @@ def load_burgers_mat(path, *, dtype=torch.float32) -> BurgersDataset:
 
     if not path.exists():
         raise FileNotFoundError(f"The specified file does not exist: {path}")
-    
+
     mat = scipy.io.loadmat(path)
 
     if not all(key in mat for key in ['x', 't', 'usol']):
         raise ValueError(
             f"The .mat file must contain 'x', 't', and 'usol' keys. \
             Found keys: {list(mat.keys())}")
-    
+
     x = (torch.as_tensor(np.real(mat['x']))).reshape(-1, 1)
     t = (torch.as_tensor(np.real(mat['t']))).reshape(-1, 1)
     u = (torch.as_tensor(np.real(mat['usol'])))
