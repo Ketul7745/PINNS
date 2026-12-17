@@ -4,6 +4,8 @@ from dataclasses import dataclass
 import numpy as np
 import scipy.io
 import torch
+import urllib.request
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -66,3 +68,25 @@ def load_burgers_mat(path, *, dtype=torch.float32) -> BurgersDataset:
     u = (torch.as_tensor(np.real(mat['u'], dtype=dtype)))
 
     return BurgersDataset(x=x, t=t, u=u)
+
+
+def ensure_burgers_mat(dest='data/raw/burgers_shock.mat', *, url =RAISSI_BURGERS_URL):
+    """
+    Ensures that the Burgers dataset .mat file is present at the specified destination.
+    If not, it downloads the file from the provided URL.
+
+    Args:
+        dest: The destination path for the .mat file.
+        url: The URL to download the .mat file if it's not present.
+    """
+    dest_path = Path(dest)
+    if not dest_path.exists():
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+        print(f"Downloading Burgers dataset from {url} to {dest_path}...")
+        urllib.request.urlretrieve(url, dest_path)
+        print("Download complete.")
+        return dest_path
+
+    else:
+        print(f"Burgers dataset already exists at {dest_path}. No download needed.")
+        return dest_path
