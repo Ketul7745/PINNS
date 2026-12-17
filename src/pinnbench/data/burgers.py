@@ -67,14 +67,14 @@ def load_burgers_mat(path, *, dtype=torch.float32) -> BurgersDataset:
     
     mat = scipy.io.loadmat(path)
 
-    if not all(key in mat for key in ['x', 't', 'u']):
+    if not all(key in mat for key in ['x', 't', 'usol']):
         raise ValueError(
-            f"The .mat file must contain 'x', 't', and 'u' keys. \
+            f"The .mat file must contain 'x', 't', and 'usol' keys. \
             Found keys: {list(mat.keys())}")
     
-    x = (torch.as_tensor(np.real(mat['x'], dtype=dtype))).reshape(-1, 1)
-    t = (torch.as_tensor(np.real(mat['t'], dtype=dtype))).reshape(-1, 1)
-    u = (torch.as_tensor(np.real(mat['usol'], dtype=dtype)))
+    x = (torch.as_tensor(np.real(mat['x']))).reshape(-1, 1)
+    t = (torch.as_tensor(np.real(mat['t']))).reshape(-1, 1)
+    u = (torch.as_tensor(np.real(mat['usol'])))
 
     return BurgersDataset(x=x, t=t, u=u)
 
