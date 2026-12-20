@@ -8,5 +8,5 @@ __all__ = [
     "BurgersDataset",
     "load_burgers_mat",
     "ensure_burgers_mat",
-    'make_pseudo_sequence',
+    "make_pseudo_sequence",
 ]
