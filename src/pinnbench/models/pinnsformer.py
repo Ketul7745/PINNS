@@ -28,4 +28,21 @@ class _MultiHeadAttention(nn.Module):
         w_v = nn.Linear(d_model, d_model)
         w_o = nn.Linear(d_model, d_model)
 
+    def forward(self, q, k,v):
+        pass
+
+
+class _FeedForward(nn.Module):
+    def __init__(self, d_model, d_ff = 256):
+        super().__init__()
+
+        self.linear = nn.Sequential(
+            nn.Linear(d_model, d_ff),
+            WaveletAct(),
+            nn.Linear(d_ff, d_ff),
+            WaveletAct(),
+            nn.Linear(d_ff, d_model)
+        )
+
+
 
