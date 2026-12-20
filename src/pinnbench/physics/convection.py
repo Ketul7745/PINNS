@@ -9,7 +9,7 @@ from .autograd import grad
 
 class Convection1D(PDE):
     def __init__(self, beta: float = 50.0):
-        if beta < 0:
+        if beta <= 0:
             raise ValueError('beta has to be positive when making' \
             'convection1d pde')
 
@@ -18,7 +18,7 @@ class Convection1D(PDE):
 
     @property
     def name(self):
-        return 'convection1d'
+        return 'convection_1d'
 
 
     @property
@@ -54,7 +54,7 @@ class Convection1D(PDE):
                 model: A callable that takes coordinates and returns the predicted solution.
                 coords: A tensor of coordinates at which to evaluate the residual."""
     
-            if coords.ndim not in (2,3) or coords.shape[1] != 2:
+            if coords.ndim not in (2, 3) or coords.shape[-1] != 2:
                 raise ValueError(f"Input coords must be a 2D tensor shape (N, 2), got {coords.shape}.")
     
             if not coords.requires_grad:
@@ -62,7 +62,7 @@ class Convection1D(PDE):
     
             u = model(coords)
             du = grad(u, coords, create_graph=True)
-            u_x = du[:, 0:1]
-            u_t = du[:, 1:2]
+            u_x = du[..., 0:1]
+            u_t = du[..., 1:2]
     
             return u_t + self.beta*u_x
