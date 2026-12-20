@@ -13,7 +13,7 @@ class Convection1D(PDE):
             raise ValueError('beta has to be positive when making' \
             'convection1d pde')
 
-        super.__init__()
+        super().__init__()
         self.beta = beta
 
     @property
