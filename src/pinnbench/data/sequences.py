@@ -16,8 +16,15 @@ def make_pseudo_sequence(coords: torch.Tensor, num_step: int =5,
         raise ValueError(" step cannot be negative")
 
     d = coords.shape[1]
-    
+
     if time_dim < -d or time_dim > d-1:
         raise ValueError("invalid time_dim")
-    
+
+    offsets = torch.zeros_like(input = (1, num_step, d), 
+                               dtype = coords.dtype, device = coords)
+
+    offsets[0, :, time_dim] = torch.arange(num_step, dtype = coords.dtype,
+                                           device = coords.device)*step
+
+    return coords.unsqueeze(1) + offsets
     
