@@ -20,8 +20,9 @@ def make_pseudo_sequence(
     d = coords.shape[1]
 
     if time_dim < -d or time_dim > d - 1:
-        raise ValueError("invalid time_dim, ie in your input " \
-        "where is your time dimension located at?")
+        raise ValueError(
+            "invalid time_dim, ie in your input where is your time dimension located at?"
+        )
 
     offsets = torch.zeros((1, num_step, d), dtype=coords.dtype, device=coords.device)
 
