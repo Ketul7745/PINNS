@@ -125,10 +125,14 @@ def test_convection_residual_backpropagates_to_model_parameters() -> None:
     loss = (pde.residual(mlp, coords) ** 2).mean()
     loss.backward()
 
-    for param in mlp.parameters():
-        assert param.grad is not None
-        assert torch.isfinite(param.grad).all()
-        assert param.grad.abs().sum().item() > 0.0
+    for name, param in mlp.named_parameters():
+        if name == "2.bias":
+            # Pure derivative residual (u_t + beta * u_x) is invariant to additive output bias.
+            assert param.grad is None
+        else:
+            assert param.grad is not None
+            assert torch.isfinite(param.grad).all()
+            assert param.grad.abs().sum().item() > 0.0
 
 
 def test_convection_validation_errors() -> None:
