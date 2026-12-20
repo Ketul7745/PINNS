@@ -35,5 +35,12 @@ class Convection1D(PDE):
             """
             return torch.sin(x)
 
+
+    def exact_solution(self, coords):
+        t = coords[..., 1:2]
+        x = coords[..., 0:1]
+
+        return torch.sin(x - self.beta *t)
+
     
 
