@@ -1,0 +1,30 @@
+# 1D Convection Equation (beta = 50) — Vanilla MLP-PINN Failure Baseline
+# Paper target: rRMSE = 0.840 (Krishnapriyan et al., 2021; Zhao et al., ICLR 2024)
+
+pde:
+  beta: 50.0
+
+model:
+  backbone: mlp
+  hidden_dim: 50
+  num_hidden_layers: 4
+  activation: tanh
+
+data:
+  n_ic: 101
+  n_bc: 101
+  n_colloc: 2500
+  sampling_method: lhs
+  n_eval_x: 101
+  n_eval_t: 101
+
+train:
+  adam_steps: 500
+  adam_lr: 0.001
+  lbfgs_max_iter: 1000
+  w_pde: 1.0
+  w_ic: 1.0
+  w_bc: 1.0
+  lbfgs_float64: false
+  log_every: 100
+  seed: 42
