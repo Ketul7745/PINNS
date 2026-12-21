@@ -139,6 +139,9 @@ def run_convection_reproduction(
         seed=train_cfg.seed,
     ).to(dev)
 
+    # Build IC points along t = 0 and paired periodic BC points along x = 0 and x = 2*pi.
+    # Crucially, bc_left and bc_right MUST share the exact same timestamps t_bc so the
+    # periodic loss enforces u(0, t_i) == u(2*pi, t_i) at matching times.
     x_ic = torch.linspace(lb[0], ub[0], n_ic, device=dev).unsqueeze(1)
     ic_coords = torch.cat([x_ic, torch.zeros_like(x_ic)], dim=-1)
     ic_targets = pde.initial_condition(x_ic)
@@ -173,6 +176,7 @@ def run_convection_reproduction(
             lb=lb,
             ub=ub,
         ).to(dev)
+        # Expand all training coordinate sets from (N, 2) -> (N, num_step, 2) for attention.
         colloc = make_pseudo_sequence(colloc, num_step=num_step, step=step)
         ic_coords = make_pseudo_sequence(ic_coords, num_step=num_step, step=step)
         bc_left = make_pseudo_sequence(bc_left, num_step=num_step, step=step)
@@ -187,6 +191,7 @@ def run_convection_reproduction(
         bc_right_coords=bc_right,
     )
 
+    # Evaluate on a held-out uniform (n_eval_x x n_eval_t) meshgrid against the exact wave.
     eval_dtype = (
         torch.float64
         if (train_cfg.lbfgs_max_iter > 0 and train_cfg.lbfgs_float64)
@@ -204,6 +209,7 @@ def run_convection_reproduction(
     with torch.no_grad():
         eval_in = eval_coords.to(dev)
         if backbone == "pinnsformer":
+            # Read step 0 ([:, 0, :]) because index 0 holds the exact query coordinate (x, t).
             eval_in = make_pseudo_sequence(eval_in, num_step=num_step, step=step)
             preds = model(eval_in)[:, 0, :]
         else:
