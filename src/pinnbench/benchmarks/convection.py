@@ -7,7 +7,7 @@ from typing import Any
 import torch
 import yaml
 
-from pinnbench.data import sample_domain
+from pinnbench.data import sample_domain, sample_ic_bc_1d
 from pinnbench.eval import compute_all_metrics
 from pinnbench.models import PINNMLP, pinnsformer
 from pinnbench.physics import Convection1D
@@ -118,4 +118,14 @@ def run_convection_reproduction(
             seed=train_cfg.seed,
         ).to(dev)
 
-    
+    ic_coords, bc_coords = sample_ic_bc_1d(
+            int(cfg["data"]["n_ic"]),
+            int(cfg["data"]["n_bc"]),
+            x_bounds=(lb[0], ub[0]),
+            t_bounds=(lb[1], ub[1]),
+            seed=train_cfg.seed,
+        )
+    ic_coords = ic_coords.to(dev)
+    bc_coords = bc_coords.to(dev)
+    ic_targets = pde.initial_condition(ic_coords[:, 0:1])
+    bc_targets = pde.boundary_condition(bc_coords[:, 1:2])
