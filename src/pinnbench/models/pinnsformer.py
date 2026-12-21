@@ -14,7 +14,7 @@ class WaveletAct(nn.Module):
         self.w2 = nn.Parameter(torch.ones(1))
 
     def forward(self, x):
-            self.w1 * torch.sin(x) + self.w2 * torch.cos(x)
+            return self.w1 * torch.sin(x) + self.w2 * torch.cos(x)
 
 
 class _MultiHeadAttention(nn.Module):
@@ -46,7 +46,7 @@ class _MultiHeadAttention(nn.Module):
         attn = torch.softmax(scores, dim = -1)
 
         out = torch.matmul(attn, V)
-        out = out.transpose(1,2).contigous().view(N, S, self.d_model)
+        out = out.transpose(1,2).contiguous().view(N, S, self.d_model)
 
         return self.w_o(out)
 
@@ -69,11 +69,12 @@ class _FeedForward(nn.Module):
 
 class _EncoderLayer(nn.Module):
     def __init__(self, d_model: int, num_heads: int, d_ff: int):
+        super().__init__()
         self.self_attn = _MultiHeadAttention(d_model, num_heads)
         self.ffn = _FeedForward(d_model, d_ff)
 
         self.norm1 = nn.LayerNorm(d_model)
-        self.norm2 = nn.LayerNorn(d_model)
+        self.norm2 = nn.LayerNorm(d_model)
 
     def forward(self, x):
         x = self.norm1(x + self.self_attn(x, x, x))
@@ -83,6 +84,7 @@ class _EncoderLayer(nn.Module):
 
 class _DecoderLayer(nn.Module):
     def __init__(self, d_model: int, num_heads: int, d_ff: int):
+        super().__init__()
         self.cross_attn = _MultiHeadAttention(d_model, num_heads)
         self.ffn = _FeedForward(d_model, d_ff)
 
@@ -107,6 +109,9 @@ class PINNsFormer(nn.Module):
                  lb: Sequence[float] | None = None,
                  ub: Sequence[float] | None = None) -> None:
 
+        super().__init__()
+        self.in_dim = in_dim
+
         if d_model % num_heads != 0  or num_layers < 1:
             raise ValueError('d_models is not being divisible by num_heads or' \
             'num_layers is less than 1')
@@ -117,13 +122,22 @@ class PINNsFormer(nn.Module):
         if lb is not None and ub is None:
                     raise ValueError("Both lb and ub must be provided for input normalization.")
 
-        self.scaler = DomainScaler(lb, ub)
+        self.scaler = DomainScaler(lb, ub) if lb is not None and ub is not None else None
+
         self.input_proj = nn.Linear(in_dim, d_model) #spatio temporal mixer
 
-        self.encoder_layers = nn.ModuleList(_EncoderLayer(d_model, num_heads, d_ff))
-        self.decoder_layers = nn.ModuleList(_DecoderLayer(d_model, num_heads, d_ff))
+        self.encoder_layers = nn.ModuleList([_EncoderLayer(d_model, num_heads, d_ff) 
+                                             for _ in range(num_layers)])
+        self.decoder_layers = nn.ModuleList([_DecoderLayer(d_model, num_heads, d_ff) 
+                                             for _ in range(num_layers)])
 
-        self.output_head = _FeedForward(d_model, d_ff)
+        self.output_head = nn.Sequential(
+            nn.Linear(d_model, d_hidden),
+            WaveletAct(),
+            nn.Linear(d_hidden, d_hidden),
+            WaveletAct(),
+            nn.Linear(d_hidden, out_dim),
+                                        )
 
         for module in self.modules():
             if isinstance(module, nn.Linear):
@@ -137,9 +151,16 @@ class PINNsFormer(nn.Module):
               '{x.shape[-1]} != {self.in_dim}')
 
         if self.scaler is not None:
-             h = self.input_proj(x)
-             e = self.encoder_layers(h)
-             d = self.decoder_layers(h,e)
+            x = self.scaler(x)
+
+        h = self.input_proj(x)
+        e =h 
+        for layer in self.encoder_layers:
+             e = layer(e)
+
+        d = h
+        for layer in self.decoder_layers:
+             d = layer(d, e)
 
         return self.output_head(d)
     
