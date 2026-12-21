@@ -15,6 +15,7 @@ from pinnbench.benchmarks import run_burgers_reproduction
 
 
 def _write_tiny_burgers_mat(path: Path) -> Path:
+    """Create a tiny offline .mat file so the CI smoke test needs no network access."""
     x = np.linspace(-1.0, 1.0, 16).reshape(-1, 1)
     t = np.linspace(0.0, 1.0, 8).reshape(-1, 1)
     usol = -np.sin(np.pi * x) * np.exp(-t.T)

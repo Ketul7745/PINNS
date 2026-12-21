@@ -23,6 +23,7 @@ def _write_synthetic_burgers_mat(path: Path, nx: int = 8, nt: int = 5) -> Path:
 
 
 def test_load_burgers_mat_shapes_dtype_and_alignment(tmp_path: Path) -> None:
+    """Verify .mat loading shapes, dtype casting, and indexing='ij' coords/values alignment."""
     mat_path = _write_synthetic_burgers_mat(tmp_path / "burgers.mat", nx=8, nt=5)
     ds = load_burgers_mat(mat_path, dtype=torch.float64)
 
@@ -42,6 +43,7 @@ def test_load_burgers_mat_shapes_dtype_and_alignment(tmp_path: Path) -> None:
 
 
 def test_load_burgers_mat_missing_file_or_keys(tmp_path: Path) -> None:
+    """Fail loudly if the .mat file is absent or missing required key 'usol'."""
     with pytest.raises(FileNotFoundError):
         load_burgers_mat(tmp_path / "does_not_exist.mat")
 
@@ -52,6 +54,7 @@ def test_load_burgers_mat_missing_file_or_keys(tmp_path: Path) -> None:
 
 
 def test_split_by_time_prevents_temporal_leakage(tmp_path: Path) -> None:
+    """Train split holds only t <= t_cut and val split holds strictly future t > t_cut."""
     mat_path = _write_synthetic_burgers_mat(tmp_path / "burgers.mat", nx=8, nt=5)
     # t grid is [0.0, 0.25, 0.5, 0.75, 1.0]
     ds = load_burgers_mat(mat_path, dtype=torch.float64)
@@ -74,6 +77,7 @@ def test_split_by_time_prevents_temporal_leakage(tmp_path: Path) -> None:
 
 
 def test_split_by_time_invalid_cutoff_raises(tmp_path: Path) -> None:
+    """Reject endpoint cutoffs (t_min or t_max) that would produce an empty/degenerate split."""
     mat_path = _write_synthetic_burgers_mat(tmp_path / "burgers.mat", nx=8, nt=5)
     ds = load_burgers_mat(mat_path)
 
@@ -85,6 +89,7 @@ def test_split_by_time_invalid_cutoff_raises(tmp_path: Path) -> None:
 
 
 def test_ensure_burgers_mat_returns_existing_file_without_downloading(tmp_path: Path) -> None:
+    """Cached .mat path returns immediately without touching the network (offline CI safe)."""
     existing = _write_synthetic_burgers_mat(tmp_path / "burgers_shock.mat")
     result = ensure_burgers_mat(existing, url="http://invalid.example/should_not_be_called")
     assert result == existing

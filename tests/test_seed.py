@@ -12,6 +12,7 @@ from pinnbench.utils import set_seed
 
 
 def test_set_seed_reproduces_identical_sequences() -> None:
+    """Calling set_seed with the same seed reproduces identical Python/NumPy/Torch draws."""
     set_seed(42)
     py_a = [random.random() for _ in range(5)]
     np_a = np.random.rand(5)
@@ -28,6 +29,7 @@ def test_set_seed_reproduces_identical_sequences() -> None:
 
 
 def test_set_seed_different_seeds_differ() -> None:
+    """Distinct seeds must actually produce different RNG streams across all libraries."""
     set_seed(42)
     py_a = random.random()
     np_a = np.random.rand(5)
@@ -44,11 +46,14 @@ def test_set_seed_different_seeds_differ() -> None:
 
 
 def test_set_seed_sets_pythonhashseed() -> None:
+    """set_seed updates PYTHONHASHSEED for deterministic hash-dependent operations."""
     set_seed(7)
     assert os.environ["PYTHONHASHSEED"] == "7"
 
 
 def test_set_seed_deterministic_flag_configures_cudnn() -> None:
+    """deterministic=True toggles global cuDNN flags; finally restores them for test isolation."""
+    # Snapshot process-wide globals so this test never leaks cuDNN settings to later tests
     prev_deterministic = torch.backends.cudnn.deterministic
     prev_benchmark = torch.backends.cudnn.benchmark
     try:
@@ -56,5 +61,6 @@ def test_set_seed_deterministic_flag_configures_cudnn() -> None:
         assert torch.backends.cudnn.deterministic is True
         assert torch.backends.cudnn.benchmark is False
     finally:
+        # Runs even if an assertion fails above
         torch.backends.cudnn.deterministic = prev_deterministic
         torch.backends.cudnn.benchmark = prev_benchmark

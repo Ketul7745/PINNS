@@ -1,3 +1,9 @@
+"""Interior collocation and 1D initial/boundary coordinate samplers.
+
+All samplers return plain tensors with ``requires_grad=False`` (separation of
+concerns: PDE residual classes enable ``requires_grad=True`` when differentiating).
+"""
+
 import numpy as np
 import torch
 from scipy.stats import qmc
@@ -11,17 +17,30 @@ def sample_domain(
     seed: int | None = None,
     dtype: torch.dtype = torch.float32,
 ) -> torch.Tensor:
-    """
-    Samples points uniformly or randomly within a specified domain.
+    """Sample ``n`` interior collocation points in the box ``[lb, ub]``.
+
+    Supports three non-adaptive quadrature strategies:
+        - ``"uniform"``: i.i.d. uniform Monte Carlo baseline (can leave gaps).
+        - ``"lhs"``: Latin Hypercube Sampling (Raissi et al., 2019; 1 point per
+          equal-width stratum on each axis).
+        - ``"sobol"``: Scrambled Sobol low-discrepancy quasi-Monte Carlo sequence.
+
+    Note:
+        ``seed`` is passed directly into NumPy's ``default_rng`` and SciPy's QMC
+        samplers (which ignore global ``np.random.seed``). Leaving ``seed=None``
+        draws fresh entropy on every call without mutating global RNG state.
 
     Args:
-        n: Number of points to sample.
-        lb: Lower bounds of the domain.
-        ub: Upper bounds of the domain.
-        method: Sampling method to be used.
-        seed: Random seed for reproducibility (only used for random sampling).
-        dtype: Data type of the output tensor."""
+        n: Number of collocation points (must be > 0).
+        lb: Lower bounds of length ``D``.
+        ub: Upper bounds of length ``D`` (strictly greater than ``lb``).
+        method: Sampling method (``"uniform"``, ``"lhs"``, or ``"sobol"``).
+        seed: Optional integer seed for deterministic sampling.
+        dtype: Output tensor dtype.
 
+    Returns:
+        Coordinate tensor of shape ``(n, D)`` in ``[lb, ub]``.
+    """
     if n <= 0:
         raise ValueError("Number of points to sample must be positive.")
 
@@ -53,6 +72,7 @@ def sample_domain(
         )
 
     if method == "lhs":
+        # SciPy QMC generates samples in [0, 1)^D; qmc.scale maps them into [lb, ub]
         sampler = qmc.LatinHypercube(d=len(lb), seed=seed)
         sample_scaled = qmc.scale(sampler.random(n), lb, ub)
 
@@ -74,27 +94,32 @@ def sample_ic_bc_1d(
     seed: int | None = None,
     dtype: torch.dtype = torch.float32,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """
-    Samples initial condition (IC) and boundary condition (BC) points for a 1D domain.
+    """Sample 1D spacetime initial-condition (t = t_min) and boundary (x = x_min/x_max) coords.
 
     Args:
-        n_ic: Number of initial condition points to sample.
-        n_bc: Number of boundary condition points to sample.
-        x_bounds: Tuple specifying the lower and upper bounds for the spatial dimension.
-        t_bounds: Tuple specifying the lower and upper bounds for the temporal dimension.
-        seed: Random seed for reproducibility.
-        dtype: Data type of the output tensors."""
+        n_ic: Number of initial-condition points along ``t = t_bounds[0]``.
+        n_bc: Total number of boundary points split evenly between ``x_min`` and ``x_max``.
+        x_bounds: Spatial domain ``(x_min, x_max)``.
+        t_bounds: Temporal domain ``(t_min, t_max)``.
+        seed: Optional integer seed for deterministic sampling.
+        dtype: Output tensor dtype.
 
+    Returns:
+        Tuple ``(ic_coords, bc_coords)`` of shapes ``(n_ic, 2)`` and ``(n_bc, 2)``
+        with columns ``[x, t]``.
+    """
     if n_ic <= 0 or n_bc <= 0:
         raise ValueError("Number of n_ic and n_bc points must be positive.")
 
     rng = np.random.default_rng(seed)
 
+    # Initial condition: random x in [x_min, x_max], fixed t = t_min
     x = torch.as_tensor(rng.uniform(x_bounds[0], x_bounds[1], size=(n_ic, 1)), dtype=dtype)
     t = torch.full((n_ic, 1), t_bounds[0], dtype=dtype)
 
     ic_coords = torch.cat([x, t], dim=1)
 
+    # Boundary condition: split n_bc across left wall (x_min) and right wall (x_max)
     n_left = n_bc // 2
     n_right = n_bc - n_left
 

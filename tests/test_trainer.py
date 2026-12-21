@@ -16,6 +16,7 @@ from pinnbench.utils import set_seed
 
 
 def test_train_config_defaults_and_from_yaml(tmp_path: Path) -> None:
+    """Verify sensible TrainConfig defaults and YAML round-trip loading."""
     cfg = TrainConfig()
     assert cfg.adam_steps >= 0
     assert cfg.adam_lr > 0
@@ -43,6 +44,7 @@ def test_train_config_defaults_and_from_yaml(tmp_path: Path) -> None:
 
 
 def test_train_config_validation_errors() -> None:
+    """Reject negative step budgets and non-positive learning rates."""
     with pytest.raises(ValueError, match="adam_steps"):
         TrainConfig(adam_steps=-1)
 
@@ -54,6 +56,7 @@ def test_train_config_validation_errors() -> None:
 
 
 def _make_tiny_burgers_problem(seed: int = 42):
+    """Build a small deterministic Burgers' setup for fast (<1s) CI trainer tests."""
     set_seed(seed)
     pde = Burgers1D()
     lb, ub = pde.domain_bounds
