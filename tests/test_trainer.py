@@ -134,6 +134,7 @@ def test_trainer_zero_pde_weight_ablation_mode() -> None:
 
 
 def _make_tiny_convection_data(seed: int = 42):
+    """Build a small 1D Convection dataset with paired periodic walls (x=0 and x=2*pi)."""
     pde = Convection1D(beta=50.0)
     lb, ub = pde.domain_bounds
     colloc = sample_domain(32, lb, ub, method="lhs", seed=seed)
@@ -143,6 +144,7 @@ def _make_tiny_convection_data(seed: int = 42):
     ic_coords = torch.cat([x_ic, torch.zeros_like(x_ic)], dim=-1)
     ic_targets = pde.initial_condition(x_ic)
 
+    # Left and right boundaries share identical timestamps t_bc for periodic loss u(0,t)==u(2pi,t).
     t_bc = torch.linspace(lb[1], ub[1], 16).unsqueeze(1)
     bc_left = torch.cat([torch.full_like(t_bc, lb[0]), t_bc], dim=-1)
     bc_right = torch.cat([torch.full_like(t_bc, ub[0]), t_bc], dim=-1)

@@ -1,4 +1,8 @@
-"""End-to-end tests for the 1D Convection reproduction (PINNsFormer, ICLR 2024)."""
+"""End-to-end tests for the 1D Convection reproduction (PINNsFormer, ICLR 2024).
+
+Separates fast CI smoke tests (both MLP and PINNsFormer backbones, tiny config, CSV output)
+from the ``@pytest.mark.slow`` full-scale pass/fail verification gate against the paper.
+"""
 
 from __future__ import annotations
 
@@ -16,7 +20,11 @@ from pinnbench.benchmarks import run_convection_reproduction
 def test_convection_reproduction_pipeline_smoke_and_csv_logging(
     tmp_path: Path, backbone: str
 ) -> None:
-    """Fast CI smoke test for the full config -> train -> eval -> CSV pipeline."""
+    """Fast CI smoke test for the full config -> train -> eval -> CSV pipeline.
+
+    Runs a tiny model for a few Adam + L-BFGS steps on both ``mlp`` and ``pinnsformer``
+    to ensure the unified runner, metric keys, and CSV logger stay healthy on every push.
+    """
     cfg_path = tmp_path / f"tiny_convection_{backbone}.yaml"
     csv_path = tmp_path / "results.csv"
 
@@ -95,6 +103,7 @@ def test_convection_reproduction_pipeline_smoke_and_csv_logging(
 
 
 def test_convection_reproduction_rejects_unknown_backbone(tmp_path: Path) -> None:
+    """Verify unsupported backbone names fail fast with a clear ValueError."""
     cfg_path = tmp_path / "bad_backbone.yaml"
     cfg_path.write_text(yaml.safe_dump({"model": {"backbone": "cnn"}}), encoding="utf-8")
 

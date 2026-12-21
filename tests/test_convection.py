@@ -1,4 +1,8 @@
-"""Method of Manufactured Solutions (MMS) and unit tests for 1D Convection PDE."""
+"""Method of Manufactured Solutions (MMS) and unit tests for 1D Convection PDE.
+
+Every PDE in pinnbench is verified against exact analytical solutions, MMS forcing terms,
+and central finite differences before being trusted inside a training loop.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +15,7 @@ from pinnbench.physics import PDE, Convection1D, finite_difference_grad
 
 
 def test_convection_is_pde_subclass_and_exposes_metadata() -> None:
+    """Verify Convection1D implements the PDE interface and ICLR 2024 default bounds."""
     pde = Convection1D()
     assert isinstance(pde, PDE)
     assert pde.name == "convection_1d"
@@ -21,23 +26,24 @@ def test_convection_is_pde_subclass_and_exposes_metadata() -> None:
 
 
 def test_convection_initial_condition_and_exact_solution() -> None:
+    """Verify IC u(x, 0) = sin(x), periodic consistency, and 2D/3D exact_solution shapes."""
     pde = Convection1D(beta=50.0)
     x = torch.linspace(0.0, 2.0 * math.pi, 9, dtype=torch.float64).unsqueeze(1)
 
     ic = pde.initial_condition(x)
     assert torch.allclose(ic, torch.sin(x), atol=1e-12)
 
-    # Exact solution agrees with IC at t = 0
+    # Exact solution u(x, t) = sin(x - beta*t) must match IC at t = 0.
     coords_t0 = torch.cat([x, torch.zeros_like(x)], dim=-1)
     assert torch.allclose(pde.exact_solution(coords_t0), ic, atol=1e-12)
 
-    # Exact solution satisfies periodic BCs u(0, t) == u(2*pi, t)
+    # Exact solution must satisfy periodic BCs u(0, t) == u(2*pi, t) for all t.
     t = torch.linspace(0.0, 1.0, 11, dtype=torch.float64).unsqueeze(1)
     left = torch.cat([torch.zeros_like(t), t], dim=-1)
     right = torch.cat([torch.full_like(t, 2.0 * math.pi), t], dim=-1)
     assert torch.allclose(pde.exact_solution(left), pde.exact_solution(right), atol=1e-12)
 
-    # Works identically on 3D pseudo-sequence tensors (N, k, 2)
+    # Works identically on 3D pseudo-sequence tensors (N, k, 2) via ellipsis indexing.
     coords_3d = torch.rand(12, 5, 2, dtype=torch.float64)
     coords_3d[..., 0] *= 2.0 * math.pi
     u_3d = pde.exact_solution(coords_3d)
@@ -61,7 +67,12 @@ def test_convection_exact_solution_has_zero_residual(shape: tuple[int, ...]) -> 
 
 @pytest.mark.parametrize("shape", [(64, 2), (16, 5, 2)])
 def test_convection_mms_manufactured_solution_exact(shape: tuple[int, ...]) -> None:
-    """Verify 1D convection residual against a known analytical forcing term (MMS)."""
+    """Method of Manufactured Solutions (MMS): catch sign or coefficient bugs in u_t + beta*u_x.
+
+    For u(x, t) = exp(-t) * sin(x):
+        u_t = -exp(-t) * sin(x),   u_x = exp(-t) * cos(x)
+        => residual = exp(-t) * (-sin(x) + beta * cos(x)).
+    """
     beta = 10.0
     pde = Convection1D(beta=beta)
 
@@ -111,6 +122,12 @@ def test_convection_residual_matches_finite_difference_on_mlp(shape: tuple[int, 
 
 
 def test_convection_residual_backpropagates_to_model_parameters() -> None:
+    """Ensure PDE residual loss backpropagates finite gradients to model weights.
+
+    Note: because u_t + beta * u_x only differentiates u, the final layer's additive bias
+    (``2.bias``) has identically zero derivative and drops out of the PDE graph; it gets
+    trained via the IC loss instead.
+    """
     torch.manual_seed(0)
     pde = Convection1D()
     mlp = torch.nn.Sequential(
@@ -136,6 +153,7 @@ def test_convection_residual_backpropagates_to_model_parameters() -> None:
 
 
 def test_convection_validation_errors() -> None:
+    """Verify invalid wave speeds (beta <= 0) and bad coordinate shapes raise ValueError."""
     with pytest.raises(ValueError, match="beta"):
         Convection1D(beta=0.0)
 
