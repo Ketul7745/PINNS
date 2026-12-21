@@ -131,4 +131,16 @@ class PINNsFormer(nn.Module):
                         nn.init.zeros_(module.bias)
         
 
+    def forward(self, x):
+        if x.ndim != 3 or x.shape[-1] != self.in_dim :
+              raise ValueError(' shape of x.ndim is {x.ndim} !=3 or x.shape[-1] is ' \
+              '{x.shape[-1]} != {self.in_dim}')
+
+        if self.scaler is not None:
+             h = self.input_proj(x)
+             e = self.encoder_layers(h)
+             d = self.decoder_layers(h,e)
+
+        return self.output_head(d)
+    
 
