@@ -65,4 +65,19 @@ class _FeedForward(nn.Module):
         return self.linear(x)
 
 
+class _EncoderLayer(nn.Module):
+    def __init__(self, d_model: int, num_heads: int, d_ff: int):
+        self.self_attn = _MultiHeadAttention(d_model, num_heads)
+        self.ffn = _FeedForward(d_model, d_ff)
+
+        self.norm1 = nn.LayerNorm(d_model)
+        self.norm2 = nn.LayerNorn(d_model)
+
+    def forward(self, x):
+        x = self.norm1(x + self.self_attn(x, x, x))
+        x = self.norm2(x + self.ffn(x))
+
+        return x
+
+
 
