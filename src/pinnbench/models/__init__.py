@@ -1,4 +1,4 @@
 from .mlp import PINNMLP
-from .pinnsformer import PINNsFormer
+from .pinnsformer import PINNsFormer, WaveletAct
 
-__all__ = ["PINNMLP", "PINNsFormer"]
+__all__ = ["PINNMLP", "PINNsFormer", "WaveletAct"]
