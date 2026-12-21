@@ -88,8 +88,15 @@ class PINNTrainer:
         ic_coords: torch.Tensor,
         ic_targets: torch.Tensor,
         bc_coords: torch.Tensor,
-        bc_targets: torch.Tensor,
+        bc_targets: torch.Tensor | None = None,
+        *,
+        bc_right_coords: torch.Tensor | None = None,
     ) -> TrainResult:
+
+        if (bc_targets is None) == (bc_right_coords is None):
+            raise ValueError('Exactly one of bc_targets or bc_right coords' \
+            'must be provided')
+        
         start = time.perf_counter()
         history: list[dict[str, float]] = []
         adam_final_loss = float("nan")
