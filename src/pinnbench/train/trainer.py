@@ -68,7 +68,7 @@ class PINNTrainer:
         ic_targets: torch.Tensor,
         bc_coords: torch.Tensor,
         bc_targets: torch.Tensor | None = None,
-        *, 
+        *,
         bc_right_coords: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
 
@@ -104,9 +104,8 @@ class PINNTrainer:
     ) -> TrainResult:
 
         if (bc_targets is None) == (bc_right_coords is None):
-            raise ValueError('Exactly one of bc_targets or bc_right_coords' \
-            'must be provided')
-        
+            raise ValueError("Exactly one of bc_targets or bc_right_coordsmust be provided")
+
         start = time.perf_counter()
         history: list[dict[str, float]] = []
         adam_final_loss = float("nan")
@@ -117,7 +116,12 @@ class PINNTrainer:
             for step in range(self.config.adam_steps):
                 optimizer.zero_grad()
                 loss_total, loss_pde, loss_ic, loss_bc = self._compute_losses(
-                    collocation_coords, ic_coords, ic_targets, bc_coords, bc_targets, bc_right_coords=bc_right_coords,
+                    collocation_coords,
+                    ic_coords,
+                    ic_targets,
+                    bc_coords,
+                    bc_targets,
+                    bc_right_coords=bc_right_coords,
                 )
                 loss_total.backward()
                 optimizer.step()
@@ -159,7 +163,6 @@ class PINNTrainer:
                     bc_targets = bc_targets.to(torch.float64)
                 if bc_right_coords is not None:
                     bc_right_coords = bc_right_coords.to(torch.float64)
-                
 
             lbfgs = torch.optim.LBFGS(
                 self.model.parameters(),
@@ -176,7 +179,12 @@ class PINNTrainer:
                 nonlocal lbfgs_evals
                 lbfgs.zero_grad()
                 loss_total, loss_pde, loss_ic, loss_bc = self._compute_losses(
-                    collocation_coords, ic_coords, ic_targets, bc_coords, bc_targets, bc_right_coords=bc_right_coords,
+                    collocation_coords,
+                    ic_coords,
+                    ic_targets,
+                    bc_coords,
+                    bc_targets,
+                    bc_right_coords=bc_right_coords,
                 )
                 loss_total.backward()
                 lbfgs_evals += 1
@@ -195,7 +203,12 @@ class PINNTrainer:
 
             lbfgs.step(closure)
             loss_total, loss_pde, loss_ic, loss_bc = self._compute_losses(
-                collocation_coords, ic_coords, ic_targets, bc_coords, bc_targets, bc_right_coords=bc_right_coords,
+                collocation_coords,
+                ic_coords,
+                ic_targets,
+                bc_coords,
+                bc_targets,
+                bc_right_coords=bc_right_coords,
             )
             lbfgs_final_loss = loss_total.item()
             history.append(
