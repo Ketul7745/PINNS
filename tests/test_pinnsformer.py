@@ -101,9 +101,9 @@ def test_pinnsformer_higher_order_autograd_through_attention() -> None:
             c_minus = coords_det.clone()
             c_plus[:, i, 0] += eps
             c_minus[:, i, 0] -= eps
-            u_x_fd_per_step[:, i, :] = (
-                model(c_plus).sum(dim=1) - model(c_minus).sum(dim=1)
-            ) / (2.0 * eps)
+            u_x_fd_per_step[:, i, :] = (model(c_plus).sum(dim=1) - model(c_minus).sum(dim=1)) / (
+                2.0 * eps
+            )
     assert torch.allclose(u_x.detach(), u_x_fd_per_step, atol=1e-6)
 
     # Also verify total Jacobian sum matches simultaneous perturbation (J^T 1 and J 1 share sum).
