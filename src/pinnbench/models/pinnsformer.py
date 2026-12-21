@@ -1,6 +1,7 @@
 
 import torch
 from torch import nn
+import math
 
 
 class WaveletAct(nn.Module):
@@ -27,13 +28,25 @@ class _MultiHeadAttention(nn.Module):
 
         self.d_head = self.d_model // self.num_heads
 
-        w_q = nn.Linear(d_model, d_model)
-        w_k = nn.Linear(d_model, d_model)
-        w_v = nn.Linear(d_model, d_model)
-        w_o = nn.Linear(d_model, d_model)
+        self.w_q = nn.Linear(d_model, d_model)
+        self.w_k = nn.Linear(d_model, d_model)
+        self.w_v = nn.Linear(d_model, d_model)
+        self.w_o = nn.Linear(d_model, d_model)
 
     def forward(self, q, k,v):
-        N , S, _ = 
+        N , S, _ =  q.shape
+
+        Q = self.w_q(q).view(N, S, self.num_heads, self.d_head).transpose(1,2)
+        K = self.w_k(k).view(N, S, self.num_heads, self.d_head).transpose(1,2)
+        V = self.w_v(v).view(N, S, self.num_heads, self.d_head).transpose(1,2)
+
+        scores = torch.matmul(Q , K.transpose(-2, -1))/ math.sqrt(self.d_head)
+        attn = torch.softmax(scores, dim = -1)
+
+        out = torch.matmul(attn, V)
+        out = out.transpose(1,2).contigous().view(N, S, self.d_model)
+
+        return self.w_o(out)
 
 
 class _FeedForward(nn.Module):
