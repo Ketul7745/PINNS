@@ -104,7 +104,7 @@ class PINNTrainer:
     ) -> TrainResult:
 
         if (bc_targets is None) == (bc_right_coords is None):
-            raise ValueError('Exactly one of bc_targets or bc_right coords' \
+            raise ValueError('Exactly one of bc_targets or bc_right_coords' \
             'must be provided')
         
         start = time.perf_counter()
