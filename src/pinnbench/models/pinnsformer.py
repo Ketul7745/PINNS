@@ -10,18 +10,22 @@ class WaveletAct(nn.Module):
         self.w1 = nn.Parameter(torch.ones(1))
         self.w2 = nn.Parameter(torch.ones(1))
 
-        def forward(x):
+    def forward(self, x):
             self.w1 * torch.sin(x) + self.w2 * torch.cos(x)
 
 
 class _MultiHeadAttention(nn.Module):
     def __init__(self, d_model: int, num_heads: int):
+        super().__init__()
 
         if d_model % num_heads != 0:
             raise ValueError('dimension of the model is not divisble by ' \
             'number of heads in the transformer')
 
-        self.d_head = d_model // num_heads
+        self.d_model = d_model
+        self.num_heads = num_heads
+
+        self.d_head = self.d_model // self.num_heads
 
         w_q = nn.Linear(d_model, d_model)
         w_k = nn.Linear(d_model, d_model)
@@ -29,7 +33,7 @@ class _MultiHeadAttention(nn.Module):
         w_o = nn.Linear(d_model, d_model)
 
     def forward(self, q, k,v):
-        pass
+        N , S, _ = 
 
 
 class _FeedForward(nn.Module):
