@@ -1,3 +1,5 @@
+"""Reference dataset loader and non-leaking temporal splitter for 1D Burgers'."""
+
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,29 +15,45 @@ RAISSI_BURGERS_URL = (
 
 @dataclass(frozen=True)
 class BurgersDataset:
+    """Immutable container for the 1D Burgers' spectral reference solution.
+
+    Attributes:
+        x: Spatial grid of shape ``(Nx, 1)`` (256 points in Raissi's ``.mat``).
+        t: Temporal grid of shape ``(Nt, 1)`` (100 points in Raissi's ``.mat``).
+        u: Exact solution table of shape ``(Nx, Nt)`` where ``u[i, j] = u(x[i], t[j])``.
+    """
+
     x: torch.Tensor
     t: torch.Tensor
     u: torch.Tensor
 
     @property
     def coords(self) -> torch.Tensor:
+        """Flattened ``(Nx * Nt, 2)`` coordinate array ``[x, t]`` aligned with ``values``."""
+        # indexing="ij" keeps axis 0 = x (rows) and axis 1 = t (cols) to match u[i, j];
+        # default "xy" would transpose to (Nt, Nx) and silently scramble (x, t) vs u!
         X, T = torch.meshgrid(self.x.squeeze(-1), self.t.squeeze(-1), indexing="ij")
         return torch.stack([X.reshape(-1), T.reshape(-1)], dim=1)
 
     @property
     def values(self) -> torch.Tensor:
+        """Flattened ``(Nx * Nt, 1)`` reference solution aligned row-for-row with ``coords``."""
         return self.u.reshape(-1, 1)
 
     def split_by_time(
         self, t_cut: float
     ) -> tuple[tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor]]:
-        """
-        Splits the dataset into training and validation sets based on a temporal cutoff.
+        """Split into past (``t <= t_cut``) and held-out future (``t > t_cut``) windows.
+
+        Splitting strictly by time prevents temporal leakage (randomly shuffling
+        (x, t) tests easy interpolation rather than genuine physics extrapolation).
 
         Args:
-            t_cut: The time value to split the dataset. Points with t <= t_cut go to training,
-                and points with t > t_cut go to validation."""
+            t_cut: Cutoff time strictly inside ``(t_min, t_max)`` so both splits are non-empty.
 
+        Returns:
+            ``((train_coords, train_u), (val_coords, val_u))``.
+        """
         if not (self.t.min() < t_cut < self.t.max()):
             raise ValueError(
                 f"t_cut must be within the range of the dataset's time values: "
@@ -52,15 +70,15 @@ class BurgersDataset:
 
 
 def load_burgers_mat(path, *, dtype=torch.float32) -> BurgersDataset:
-    """
-    Loads a Burgers dataset from a .mat file.
+    """Load Raissi et al.'s ``burgers_shock.mat`` into a ``BurgersDataset``.
 
     Args:
-        path: The path to the .mat file.
-        dtype: The data type for the tensors.
+        path: Path to the MATLAB ``.mat`` file containing keys ``x``, ``t``, ``usol``.
+        dtype: Target PyTorch dtype (explicit cast avoids MATLAB's default float64
+            causing Float/Double mismatches with float32 models).
 
     Returns:
-        A BurgersDataset instance.
+        Populated ``BurgersDataset`` instance.
     """
     path = Path(path)
 
@@ -75,6 +93,7 @@ def load_burgers_mat(path, *, dtype=torch.float32) -> BurgersDataset:
             Found keys: {list(mat.keys())}"
         )
 
+    # np.real strips occasional complex-with-0j MATLAB exports; explicit dtype avoids float64 leak
     x = torch.as_tensor(np.real(mat["x"]), dtype=dtype).reshape(-1, 1)
     t = torch.as_tensor(np.real(mat["t"]), dtype=dtype).reshape(-1, 1)
     u = torch.as_tensor(np.real(mat["usol"]), dtype=dtype)
@@ -83,13 +102,14 @@ def load_burgers_mat(path, *, dtype=torch.float32) -> BurgersDataset:
 
 
 def ensure_burgers_mat(dest="data/raw/burgers_shock.mat", *, url=RAISSI_BURGERS_URL):
-    """
-    Ensures that the Burgers dataset .mat file is present at the specified destination.
-    If not, it downloads the file from the provided URL.
+    """Return local path to ``burgers_shock.mat``, downloading once if not cached.
 
     Args:
-        dest: The destination path for the .mat file.
-        url: The URL to download the .mat file if it's not present.
+        dest: Local cache path for the ``.mat`` file.
+        url: Source URL (defaults to ``maziarraissi/PINNs`` GitHub raw file).
+
+    Returns:
+        ``Path`` pointing to the local ``burgers_shock.mat`` file.
     """
     dest_path = Path(dest)
     if not dest_path.exists():

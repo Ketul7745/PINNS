@@ -1,24 +1,30 @@
+"""Autograd differentiation helpers and finite-difference cross-check utilities."""
+
 from collections.abc import Callable
 
 import torch
 
 
 def grad(outputs: torch.Tensor, inputs: torch.Tensor, create_graph: bool = True) -> torch.Tensor:
-    """
-    Computes the gradient of outputs with respect to inputs using PyTorch's autograd.
+    """Compute per-point derivatives d(outputs)/d(inputs) via PyTorch autograd.
+
+    Uses ``grad_outputs=ones_like(outputs)`` to differentiate the sum across
+    independent collocation points (requires no cross-point coupling like BatchNorm).
 
     Args:
-        outputs: The output tensor for which gradients are computed.
-        inputs: The input tensor with respect to which gradients are computed.
-        create_graph: If True, constructs the graph for higher-order derivatives.
+        outputs: Scalar field tensor, typically shape ``(N, 1)`` or ``(N, k, 1)``.
+        inputs: Coordinate tensor with ``requires_grad=True``, e.g. ``(N, D)``.
+        create_graph: Keep the derivative in the autograd graph. Must be ``True``
+            during PINN training both to compute higher-order derivatives (e.g. u_xx)
+            and so ``loss.backward()`` can backpropagate through PDE terms to weights.
 
     Returns:
-        A tensor containing the gradients of outputs with respect to inputs.
+        Gradient tensor with the exact same shape as ``inputs``.
     """
-
     if not inputs.requires_grad:
         raise ValueError("Input tensor must have requires_grad=True.")
 
+    # retain_graph=True allows taking multiple derivatives (e.g. u_x and u_t) from one forward pass
     return torch.autograd.grad(
         outputs,
         inputs,
@@ -37,31 +43,35 @@ def finite_difference_grad(
     order: int = 1,
     eps: float = 1e-5,
 ) -> torch.Tensor:
-    """
-    Computes the finite difference approximation of the gradient of a function.
+    """Central finite-difference cross-check for 1st and 2nd partial derivatives.
+
+    Used in unit/MMS tests to independently verify autograd PDE residuals.
+    Both formulas are O(eps^2) accurate; avoid tiny eps (e.g. 1e-10 in float64)
+    to prevent catastrophic floating-point cancellation when dividing by eps^2.
 
     Args:
-        fn: The function for which the gradient is computed.
-        x: The input tensor at which the gradient is evaluated.
-        dim: The dimension along which to compute the gradient.
-        order: The order of the finite difference (1 for first-order, 2 for second-order).
-        eps: The small perturbation used for finite differences.
+        fn: Callable mapping coordinates ``(..., D)`` to outputs ``(..., C)``.
+        x: Evaluation coordinates of shape ``(..., D)`` (never mutated in-place).
+        dim: Coordinate index along the last axis ``0 <= dim < x.shape[-1]``.
+        order: Derivative order (``1`` for first derivative, ``2`` for second).
+        eps: Positive perturbation step size.
 
     Returns:
-        A tensor containing the finite difference approximation of the gradient.
+        Detached tensor approximating d(fn)/dx_dim or d^2(fn)/dx_dim^2.
     """
-
     if order not in [1, 2]:
         raise ValueError("order must be either 1 or 2")
 
     if eps <= 0:
         raise ValueError("epsilon (eps) must be a positive number")
 
+    # Check against x.shape[-1] (feature count D), NOT x.ndim (number of axes)
     if dim < 0 or dim >= x.shape[-1]:
         raise ValueError(
             f"Dimension {dim} is out of bounds for input tensor with {x.shape[-1]} dimensions."
         )
 
+    # Clone before perturbing so caller's input tensor is never mutated in-place
     x_plus = x.clone()
     x_minus = x.clone()
 

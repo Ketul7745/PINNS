@@ -68,6 +68,7 @@ def _load_experiment_config(config_path: str | Path | None) -> dict[str, dict[st
 
 
 def _append_csv_row(csv_path: Path, row: dict[str, Any]) -> None:
+    """Append a single benchmark run dictionary to a CSV file (creating header once)."""
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     write_header = not csv_path.exists()
     with csv_path.open("a", encoding="utf-8", newline="") as f:
@@ -86,7 +87,28 @@ def run_burgers_reproduction(
     output_csv: str | Path | None = None,
     verbose: bool = False,
 ) -> dict[str, float]:
-    """Run the 1D Burgers' PINN reproduction and return evaluation metrics."""
+    """Run the 1D Burgers' PINN reproduction end-to-end and return held-out metrics.
+
+    Pipeline:
+        1. Load YAML config merged over Raissi et al. (2019) Appendix A.1 defaults.
+        2. Seed RNGs, build ``PINNMLP`` with ``DomainScaler``, sample LHS interior
+           and uniform IC/BC coordinates.
+        3. Train via ``PINNTrainer`` (Adam warmup -> optional float64 L-BFGS polish).
+        4. Evaluate against the full 25,600-point spectral grid in ``burgers_shock.mat``
+           and optionally append a run record to ``output_csv``.
+
+    Args:
+        config_path: Optional YAML config overriding ``DEFAULT_BURGERS_CONFIG``.
+        seed: Optional seed override (takes precedence over YAML).
+        device: Optional torch device (auto-selects CUDA if available).
+        data_path: Local cache path for ``burgers_shock.mat``.
+        output_csv: Optional CSV path to append run metrics and hyperparameters.
+        verbose: If True, print live Adam and L-BFGS progress.
+
+    Returns:
+        Dict containing ``relative_l2``, ``l_inf``, ``rrmse``, ``rmae``,
+        ``adam_final_loss``, ``lbfgs_final_loss``, and ``wall_time_s``.
+    """
     cfg = _load_experiment_config(config_path)
     if seed is not None:
         cfg["train"]["seed"] = seed
@@ -143,6 +165,7 @@ def run_burgers_reproduction(
     trainer = PINNTrainer(model=model, pde=pde, config=train_cfg)
     result = trainer.fit(colloc, ic_coords, ic_targets, bc_coords, bc_targets)
 
+    # Match evaluation tensor dtype to whatever dtype the trained model finished in
     eval_dtype = (
         torch.float64
         if (train_cfg.lbfgs_max_iter > 0 and train_cfg.lbfgs_float64)

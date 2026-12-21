@@ -1,3 +1,5 @@
+"""Two-stage PINN training loop (Adam warmup -> L-BFGS polish) and config schema."""
+
 from __future__ import annotations
 
 import time
@@ -13,6 +15,22 @@ from pinnbench.physics.base import PDE
 
 @dataclass
 class TrainConfig:
+    """Hyperparameters for two-stage PINN optimization.
+
+    Attributes:
+        adam_steps: Number of first-order Adam warmup steps (0 skips Adam).
+        adam_lr: Learning rate for Adam.
+        lbfgs_max_iter: Max quasi-Newton weight updates for L-BFGS (0 skips L-BFGS).
+        w_pde: Weight on PDE residual MSE (set to 0.0 for supervised IC/BC ablation).
+        w_ic: Weight on initial-condition MSE.
+        w_bc: Weight on boundary-condition MSE.
+        lbfgs_float64: Cast model and tensors to float64 before L-BFGS to avoid
+            the float32 strong-Wolfe precision floor (~3e-6 loss).
+        log_every: Logging interval in Adam steps / L-BFGS closure evaluations.
+        seed: Random seed recorded for reproducibility.
+        verbose: If True, print live loss progress with ``flush=True``.
+    """
+
     adam_steps: int = 1000
     adam_lr: float = 1e-3
     lbfgs_max_iter: int = 5000
@@ -36,6 +54,7 @@ class TrainConfig:
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> TrainConfig:
+        """Load a ``TrainConfig`` from a flat YAML file."""
         path = Path(path)
 
         if not path.exists():
@@ -49,6 +68,17 @@ class TrainConfig:
 
 @dataclass
 class TrainResult:
+    """Summary returned by ``PINNTrainer.fit``.
+
+    Attributes:
+        history: Logged dicts of plain Python floats (never raw tensors, which
+            would retain computation graphs and leak memory).
+        adam_final_loss: Final total loss after Stage 1 (Adam).
+        lbfgs_final_loss: Final total loss after Stage 2 (L-BFGS), logged
+            separately so the Adam -> L-BFGS drop is directly observable.
+        wall_time_s: Total training wall-clock time in seconds.
+    """
+
     history: list[dict[str, float]]
     adam_final_loss: float
     lbfgs_final_loss: float
@@ -56,6 +86,12 @@ class TrainResult:
 
 
 class PINNTrainer:
+    """Shared PDE- and backbone-agnostic trainer implementing Adam -> L-BFGS.
+
+    Optimizes only ``model.parameters()`` (weights/biases); input coordinates
+    remain fixed probe locations where autograd evaluates PDE derivatives.
+    """
+
     def __init__(self, model: nn.Module, pde: PDE, config: TrainConfig | None = None) -> None:
         self.model = model
         self.pde = pde
@@ -71,7 +107,7 @@ class PINNTrainer:
         *,
         bc_right_coords: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-
+        """Compute weighted total loss and its three separate MSE components."""
         u_ic = self.model(ic_coords)
         if u_ic.ndim == 3 and ic_targets.ndim == 2:
             u_ic = u_ic[:, 0, :]
@@ -82,6 +118,7 @@ class PINNTrainer:
         else:
             loss_bc = ((self.model(bc_coords) - bc_targets) ** 2).mean()
 
+        # Skip expensive 2nd-order autograd completely when w_pde == 0 (ablation mode)
         if self.config.w_pde > 0.0:
             loss_pde = (self.pde.residual(self.model, collocation_coords) ** 2).mean()
         else:
@@ -102,7 +139,21 @@ class PINNTrainer:
         *,
         bc_right_coords: torch.Tensor | None = None,
     ) -> TrainResult:
+        """Train ``self.model`` via Stage 1 (Adam warmup) -> Stage 2 (L-BFGS polish).
 
+        Args:
+            collocation_coords: Interior PDE collocation coordinates.
+            ic_coords: Initial-condition coordinates (at t = t_min).
+            ic_targets: Ground-truth initial-condition values.
+            bc_coords: Boundary coordinates (all walls for Dirichlet, or left wall
+                for periodic BCs when ``bc_right_coords`` is provided).
+            bc_targets: Dirichlet boundary targets (mutually exclusive with
+                ``bc_right_coords``).
+            bc_right_coords: Right-wall coordinates for periodic BCs.
+
+        Returns:
+            ``TrainResult`` with loss history, per-stage final losses, and wall time.
+        """
         if (bc_targets is None) == (bc_right_coords is None):
             raise ValueError("Exactly one of bc_targets or bc_right_coordsmust be provided")
 
@@ -111,6 +162,7 @@ class PINNTrainer:
         adam_final_loss = float("nan")
         last_step = 0
 
+        # Stage 1: Adam (1st-order) navigates rough early landscape into the right basin
         if self.config.adam_steps > 0:
             optimizer = torch.optim.Adam(self.model.parameters(), lr=self.config.adam_lr)
             for step in range(self.config.adam_steps):
@@ -133,6 +185,7 @@ class PINNTrainer:
                     or (step + 1) % self.config.log_every == 0
                     or step == self.config.adam_steps - 1
                 ):
+                    # Always use .item() so history stores plain floats, not autograd graphs
                     history.append(
                         {
                             "step": float(step),
@@ -152,8 +205,10 @@ class PINNTrainer:
                             flush=True,
                         )
 
+        # Stage 2: L-BFGS (quasi-2nd-order) uses curvature to polish down narrow valleys
         if self.config.lbfgs_max_iter > 0:
             if self.config.lbfgs_float64:
+                # Cast BOTH model (weights + DomainScaler buffers) AND all data tensors
                 self.model.to(torch.float64)
                 collocation_coords = collocation_coords.to(torch.float64)
                 ic_coords = ic_coords.to(torch.float64)
@@ -164,6 +219,8 @@ class PINNTrainer:
                 if bc_right_coords is not None:
                     bc_right_coords = bc_right_coords.to(torch.float64)
 
+            # Tightened tolerances prevent PyTorch's default tolerance_change=1e-9 from
+            # terminating early while loss is still dropping toward ~1e-6
             lbfgs = torch.optim.LBFGS(
                 self.model.parameters(),
                 max_iter=self.config.lbfgs_max_iter,
@@ -176,6 +233,7 @@ class PINNTrainer:
             lbfgs_evals = 0
 
             def closure() -> torch.Tensor:
+                # L-BFGS strong_wolfe line search re-evaluates loss & grads multiple times/step
                 nonlocal lbfgs_evals
                 lbfgs.zero_grad()
                 loss_total, loss_pde, loss_ic, loss_bc = self._compute_losses(
