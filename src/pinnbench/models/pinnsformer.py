@@ -3,6 +3,7 @@ from collections.abc import Sequence
 import torch
 from torch import nn
 import math
+from pinnbench.physics import DomainScaler
 
 
 class WaveletAct(nn.Module):
@@ -116,7 +117,18 @@ class PINNsFormer(nn.Module):
         if lb is not None and ub is None:
                     raise ValueError("Both lb and ub must be provided for input normalization.")
 
-        
+        self.scaler = DomainScaler(lb, ub)
+        self.input_proj = nn.Linear(in_dim, d_model) #spatio temporal mixer
+
+        self.encoder_layers = nn.ModuleList(_EncoderLayer(d_model, num_heads, d_ff))
+        self.decoder_layers = nn.ModuleList(_DecoderLayer(d_model, num_heads, d_ff))
+
+        self.output_head = _FeedForward(d_model, d_ff)
+
+        for module in self.modules():
+            if isinstance(module, nn.Linear):
+                        nn.init.xavier_uniform_(module.weight)
+                        nn.init.zeros_(module.bias)
         
 
 
