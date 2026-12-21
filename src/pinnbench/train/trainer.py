@@ -108,11 +108,14 @@ class PINNTrainer:
         bc_right_coords: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Compute weighted total loss and its three separate MSE components."""
+        # IC loss: for 3D PINNsFormer outputs (N, k, out_dim), only step 0 sits at t = 0.
         u_ic = self.model(ic_coords)
         if u_ic.ndim == 3 and ic_targets.ndim == 2:
             u_ic = u_ic[:, 0, :]
         loss_ic = ((u_ic - ic_targets) ** 2).mean()
 
+        # BC loss: periodic pairs left/right walls at matching timestamps (u_left == u_right);
+        # Dirichlet compares boundary predictions directly to prescribed target values.
         if bc_right_coords is not None:
             loss_bc = ((self.model(bc_coords) - self.model(bc_right_coords)) ** 2).mean()
         else:
@@ -154,8 +157,9 @@ class PINNTrainer:
         Returns:
             ``TrainResult`` with loss history, per-stage final losses, and wall time.
         """
+        # Enforce mutually exclusive BC mode so callers never silently mix Dirichlet & periodic.
         if (bc_targets is None) == (bc_right_coords is None):
-            raise ValueError("Exactly one of bc_targets or bc_right_coordsmust be provided")
+            raise ValueError("Exactly one of bc_targets or bc_right_coords must be provided.")
 
         start = time.perf_counter()
         history: list[dict[str, float]] = []

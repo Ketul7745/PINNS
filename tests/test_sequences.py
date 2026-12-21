@@ -1,4 +1,8 @@
-"""Unit tests for PINNsFormer pseudo-sequence generation."""
+"""Unit tests for PINNsFormer pseudo-sequence generation.
+
+Verifies exact coordinate broadcasting, spatial invariance across steps, temporal
+spacing, autograd graph preservation, and input validation.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +13,7 @@ from pinnbench.data import make_pseudo_sequence
 
 
 def test_make_pseudo_sequence_shape_and_values_1d_plus_time() -> None:
+    """Verify (N, 2) -> (N, k, 2): x stays constant while t advances by j * step."""
     coords = torch.tensor([[0.5, 0.0], [1.2, 0.25], [3.1, 0.8]], dtype=torch.float64)
     seq = make_pseudo_sequence(coords, num_step=5, step=1e-3)
 
@@ -16,14 +21,14 @@ def test_make_pseudo_sequence_shape_and_values_1d_plus_time() -> None:
     assert seq.dtype == coords.dtype
     assert seq.device == coords.device
 
-    # First step matches original coords exactly
+    # Step 0 must match original query coordinates exactly (used at evaluation time).
     assert torch.allclose(seq[:, 0, :], coords, atol=1e-12)
 
-    # Spatial coordinate x stays constant across all k steps
+    # Spatial coordinate x stays constant across all k steps.
     for j in range(5):
         assert torch.allclose(seq[:, j, 0], coords[:, 0], atol=1e-12)
 
-    # Time coordinate increments by j * step
+    # Time coordinate increments by j * step.
     for j in range(5):
         expected_t = coords[:, 1] + j * 1e-3
         assert torch.allclose(seq[:, j, 1], expected_t, atol=1e-12)
@@ -41,6 +46,7 @@ def test_make_pseudo_sequence_works_for_2d_space_plus_time() -> None:
 
 
 def test_make_pseudo_sequence_custom_time_dim() -> None:
+    """Verify non-default time_dim shifts only the specified column."""
     coords = torch.tensor([[0.1, 2.0], [0.5, 4.0]], dtype=torch.float64)
     seq = make_pseudo_sequence(coords, num_step=3, step=0.1, time_dim=0)
 
@@ -56,13 +62,14 @@ def test_make_pseudo_sequence_preserves_autograd() -> None:
     seq = make_pseudo_sequence(coords, num_step=5, step=1e-3)
 
     assert seq.requires_grad
-    # Sum of all elements has derivative num_step w.r.t. every entry in coords
+    # Each entry of coords appears num_step=5 times across the sequence, so d(sum)/d(coords) == 5.
     seq.sum().backward()
     assert coords.grad is not None
     assert torch.allclose(coords.grad, torch.full_like(coords, 5.0), atol=1e-12)
 
 
 def test_make_pseudo_sequence_num_step_one() -> None:
+    """Edge case k=1 returns a single-step sequence identical to coords.unsqueeze(1)."""
     coords = torch.rand(8, 2)
     seq = make_pseudo_sequence(coords, num_step=1, step=1e-4)
     assert seq.shape == (8, 1, 2)
@@ -70,6 +77,7 @@ def test_make_pseudo_sequence_num_step_one() -> None:
 
 
 def test_make_pseudo_sequence_validation_errors() -> None:
+    """Verify non-2D inputs, invalid num_step/step, and out-of-range time_dim raise ValueError."""
     coords = torch.rand(4, 2)
 
     with pytest.raises(ValueError, match="2D"):

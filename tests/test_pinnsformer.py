@@ -1,4 +1,8 @@
-"""Unit tests for the PINNsFormer backbone and WaveletAct."""
+"""Unit tests for the PINNsFormer backbone and WaveletAct.
+
+Verifies smooth higher-order derivatives through explicit attention, PINN hygiene
+(no Dropout/BatchNorm), determinism, DomainScaler integration, and fast overfit smoke.
+"""
 
 from __future__ import annotations
 
@@ -15,22 +19,24 @@ from pinnbench.utils import set_seed
 
 
 def test_wavelet_act_values_learnable_params_and_second_derivative() -> None:
+    """Verify WaveletAct = w1*sin(x) + w2*cos(x) has 2 params and exact 2nd derivative -y."""
     act = WaveletAct().to(torch.float64)
     params = list(act.parameters())
     assert sum(p.numel() for p in params) == 2
 
     x = torch.linspace(-2.0, 2.0, 16, dtype=torch.float64, requires_grad=True)
     y = act(x)
-    # Default init w1 = 1, w2 = 1 -> sin(x) + cos(x)
+    # Default init w1 = 1, w2 = 1 -> sin(x) + cos(x).
     assert torch.allclose(y, torch.sin(x) + torch.cos(x), atol=1e-12)
 
-    # Second derivative of sin(x) + cos(x) is -(sin(x) + cos(x))
+    # d^2/dx^2 [sin(x) + cos(x)] == -(sin(x) + cos(x)), confirming C^infinity smoothness.
     dy = grad(y, x, create_graph=True)
     d2y = grad(dy, x, create_graph=False)
     assert torch.allclose(d2y, -y.detach(), atol=1e-12)
 
 
 def test_pinnsformer_forward_shape_and_determinism() -> None:
+    """Verify (N, k, in_dim) -> (N, k, out_dim) shape and exact seed reproducibility."""
     set_seed(42)
     m1 = PINNsFormer(
         in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=1, d_ff=32, d_hidden=32
@@ -50,7 +56,7 @@ def test_pinnsformer_forward_shape_and_determinism() -> None:
 
 
 def test_pinnsformer_has_no_dropout_or_batchnorm() -> None:
-    """PINN hygiene: no Dropout or BatchNorm layers that corrupt autograd/L-BFGS."""
+    """PINN hygiene: forbid Dropout (breaks L-BFGS/derivatives) and BatchNorm (couples batch)."""
     model = PINNsFormer(
         in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=2, d_ff=32, d_hidden=32
     )
@@ -60,7 +66,16 @@ def test_pinnsformer_has_no_dropout_or_batchnorm() -> None:
 
 
 def test_pinnsformer_higher_order_autograd_through_attention() -> None:
-    """Verify 1st and 2nd derivatives propagate cleanly through attention and match finite diffs."""
+    """Verify 1st and 2nd derivatives propagate cleanly through attention and match finite diffs.
+
+    Key subtlety: unlike an MLP (diagonal Jacobian), self-attention creates a dense asymmetric
+    k x k Jacobian J_{j, i} = du_j / dx_i across the k sequence steps:
+      - Reverse-mode ``grad(u, coords)`` computes column sums (J^T 1)_i = sum_j du_j / dx_i.
+      - Simultaneous ``finite_difference_grad`` perturbs all k steps at once, computing
+        row sums (J 1)_j = sum_i du_j / dx_i.
+    Therefore we cross-check ``grad`` by perturbing one sequence step i at a time, and also
+    verify the total Jacobian sum sum_{i,j} J_{j,i} matches both ways.
+    """
     set_seed(0)
     model = PINNsFormer(
         in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=1, d_ff=32, d_hidden=32
@@ -91,12 +106,13 @@ def test_pinnsformer_higher_order_autograd_through_attention() -> None:
             )
     assert torch.allclose(u_x.detach(), u_x_fd_per_step, atol=1e-6)
 
-    # Also verify total Jacobian sum matches simultaneous perturbation (J^T 1 and J 1 share sum)
+    # Also verify total Jacobian sum matches simultaneous perturbation (J^T 1 and J 1 share sum).
     u_x_fd_simul = finite_difference_grad(model, coords_det, dim=0, order=1, eps=eps)
     assert torch.allclose(u_x.detach().sum(dim=1), u_x_fd_simul.sum(dim=1), atol=1e-5)
 
 
 def test_pinnsformer_with_domain_scaler_and_convection_residual() -> None:
+    """Verify DomainScaler + pseudo-sequences + Convection1D.residual backprop cleanly."""
     set_seed(7)
     pde = Convection1D(beta=50.0)
     lb, ub = pde.domain_bounds
@@ -155,6 +171,7 @@ def test_pinnsformer_overfits_tiny_batch_smoke() -> None:
 
 
 def test_pinnsformer_validation_errors() -> None:
+    """Verify invalid head divisibility, layer counts, lb/ub mismatch, and bad input shapes."""
     with pytest.raises(ValueError, match="divisible|num_heads"):
         PINNsFormer(in_dim=2, out_dim=1, d_model=15, num_heads=2)
 
