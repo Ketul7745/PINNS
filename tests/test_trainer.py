@@ -6,10 +6,11 @@ import math
 from pathlib import Path
 
 import pytest
+import torch
 
-from pinnbench.data import sample_domain, sample_ic_bc_1d
-from pinnbench.models import PINNMLP
-from pinnbench.physics import Burgers1D
+from pinnbench.data import make_pseudo_sequence, sample_domain, sample_ic_bc_1d
+from pinnbench.models import PINNMLP, PINNsFormer
+from pinnbench.physics import Burgers1D, Convection1D
 from pinnbench.train import PINNTrainer, TrainConfig, TrainResult
 from pinnbench.utils import set_seed
 
@@ -127,3 +128,103 @@ def test_trainer_zero_pde_weight_ablation_mode() -> None:
 
     assert result.history[-1]["loss_total"] < result.history[0]["loss_total"]
     assert math.isfinite(result.adam_final_loss)
+
+
+def _make_tiny_convection_data(seed: int = 42):
+    pde = Convection1D(beta=50.0)
+    lb, ub = pde.domain_bounds
+    colloc = sample_domain(32, lb, ub, method="lhs", seed=seed)
+
+    set_seed(seed)
+    x_ic = torch.linspace(lb[0], ub[0], 16).unsqueeze(1)
+    ic_coords = torch.cat([x_ic, torch.zeros_like(x_ic)], dim=-1)
+    ic_targets = pde.initial_condition(x_ic)
+
+    t_bc = torch.linspace(lb[1], ub[1], 16).unsqueeze(1)
+    bc_left = torch.cat([torch.full_like(t_bc, lb[0]), t_bc], dim=-1)
+    bc_right = torch.cat([torch.full_like(t_bc, ub[0]), t_bc], dim=-1)
+    return pde, colloc, ic_coords, ic_targets, bc_left, bc_right
+
+
+def test_trainer_periodic_bc_with_mlp_on_convection() -> None:
+    """PINNTrainer supports periodic BCs u(x_min, t) == u(x_max, t) on 2D MLP inputs."""
+    pde, colloc, ic_coords, ic_targets, bc_left, bc_right = _make_tiny_convection_data()
+    lb, ub = pde.domain_bounds
+    set_seed(42)
+    model = PINNMLP(in_dim=2, out_dim=1, hidden_dim=12, num_hidden_layers=2, lb=lb, ub=ub)
+
+    cfg = TrainConfig(adam_steps=15, adam_lr=1e-2, lbfgs_max_iter=5, log_every=5, seed=42)
+    result = PINNTrainer(model, pde, cfg).fit(
+        collocation_coords=colloc,
+        ic_coords=ic_coords,
+        ic_targets=ic_targets,
+        bc_coords=bc_left,
+        bc_right_coords=bc_right,
+    )
+
+    assert math.isfinite(result.adam_final_loss)
+    assert math.isfinite(result.lbfgs_final_loss)
+    assert result.adam_final_loss < result.history[0]["loss_total"]
+
+
+def test_trainer_periodic_bc_and_3d_sequences_with_pinnsformer() -> None:
+    """PINNTrainer supports 3D (N, k, 2) PINNsFormer sequences with IC[:, 0, :] and periodic BCs."""
+    pde, colloc, ic_coords, ic_targets, bc_left, bc_right = _make_tiny_convection_data()
+    lb, ub = pde.domain_bounds
+    set_seed(42)
+    model = PINNsFormer(
+        in_dim=2,
+        out_dim=1,
+        d_model=16,
+        num_heads=2,
+        num_layers=1,
+        d_ff=32,
+        d_hidden=32,
+        lb=lb,
+        ub=ub,
+    )
+
+    colloc_seq = make_pseudo_sequence(colloc, num_step=5, step=1e-4)
+    ic_seq = make_pseudo_sequence(ic_coords, num_step=5, step=1e-4)
+    bc_left_seq = make_pseudo_sequence(bc_left, num_step=5, step=1e-4)
+    bc_right_seq = make_pseudo_sequence(bc_right, num_step=5, step=1e-4)
+
+    cfg = TrainConfig(
+        adam_steps=10,
+        adam_lr=1e-2,
+        lbfgs_max_iter=5,
+        lbfgs_float64=False,
+        log_every=5,
+        seed=42,
+    )
+    result = PINNTrainer(model, pde, cfg).fit(
+        collocation_coords=colloc_seq,
+        ic_coords=ic_seq,
+        ic_targets=ic_targets,
+        bc_coords=bc_left_seq,
+        bc_right_coords=bc_right_seq,
+    )
+
+    assert math.isfinite(result.adam_final_loss)
+    assert math.isfinite(result.lbfgs_final_loss)
+    assert result.adam_final_loss < result.history[0]["loss_total"]
+
+
+def test_trainer_bc_validation_errors() -> None:
+    """Exactly one of bc_targets (Dirichlet) or bc_right_coords (periodic) must be provided."""
+    pde, colloc, ic_coords, ic_targets, bc_left, bc_right = _make_tiny_convection_data()
+    model = PINNMLP(in_dim=2, out_dim=1, hidden_dim=8, num_hidden_layers=1)
+    trainer = PINNTrainer(model, pde, TrainConfig(adam_steps=1, lbfgs_max_iter=0))
+
+    with pytest.raises(ValueError, match="bc_targets|bc_right_coords"):
+        trainer.fit(colloc, ic_coords, ic_targets, bc_left)
+
+    with pytest.raises(ValueError, match="bc_targets|bc_right_coords"):
+        trainer.fit(
+            colloc,
+            ic_coords,
+            ic_targets,
+            bc_left,
+            bc_targets=torch.zeros(16, 1),
+            bc_right_coords=bc_right,
+        )

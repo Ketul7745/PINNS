@@ -6,7 +6,7 @@ import argparse
 from collections.abc import Sequence
 
 from pinnbench import __version__
-from pinnbench.benchmarks import run_burgers_reproduction
+from pinnbench.benchmarks import run_burgers_reproduction, run_convection_reproduction
 
 EXPERIMENTS: dict[str, str] = {
     "burgers": "1D Burgers' equation (Raissi et al., 2019) [P1]",
@@ -91,6 +91,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"  L_inf error      : {summary['l_inf']:.4e}")
             print(f"  rRMSE            : {summary['rrmse']:.4e}")
             print(f"  rMAE             : {summary['rmae']:.4e}")
+            print(f"  Wall-clock time  : {summary['wall_time_s']:.2f} s")
+            return 0
+
+        if args.experiment == "convection":
+            summary = run_convection_reproduction(
+                config_path=args.config,
+                seed=args.seed,
+                output_csv=args.output_csv,
+                verbose=True,
+            )
+            print("1D Convection Equation Reproduction (PINNsFormer, ICLR 2024)")
+            print(f"  Adam final loss  : {summary['adam_final_loss']:.3e}")
+            print(f"  L-BFGS final loss: {summary['lbfgs_final_loss']:.3e}")
+            print(f"  rRMSE            : {summary['rrmse']:.4e}  (paper PINNsFormer: 0.027)")
+            print(f"  rMAE             : {summary['rmae']:.4e}")
+            print(f"  Relative L2 error: {summary['relative_l2']:.4e}")
+            print(f"  L_inf error      : {summary['l_inf']:.4e}")
             print(f"  Wall-clock time  : {summary['wall_time_s']:.2f} s")
             return 0
 
