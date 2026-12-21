@@ -69,9 +69,25 @@ def test_pinnsformer_higher_order_autograd_through_attention() -> None:
     assert torch.isfinite(u_xx).all()
     assert u_xx.abs().mean().item() > 1e-6
 
-    # Cross-check 1st derivative against central finite differences
-    u_x_fd = finite_difference_grad(model, coords.detach(), dim=0, order=1, eps=1e-5)
-    assert torch.allclose(u_x.detach(), u_x_fd, atol=1e-5)
+    # Cross-check reverse-mode autograd (d(sum_j u_j)/dx_i) against central finite differences
+    # by perturbing each sequence step i individually.
+    eps = 1e-5
+    coords_det = coords.detach()
+    u_x_fd_per_step = torch.zeros_like(u_x)
+    with torch.no_grad():
+        for i in range(coords_det.shape[1]):
+            c_plus = coords_det.clone()
+            c_minus = coords_det.clone()
+            c_plus[:, i, 0] += eps
+            c_minus[:, i, 0] -= eps
+            u_x_fd_per_step[:, i, :] = (
+                model(c_plus).sum(dim=1) - model(c_minus).sum(dim=1)
+            ) / (2.0 * eps)
+    assert torch.allclose(u_x.detach(), u_x_fd_per_step, atol=1e-6)
+
+    # Also verify total Jacobian sum matches simultaneous perturbation (J^T 1 and J 1 share sum)
+    u_x_fd_simul = finite_difference_grad(model, coords_det, dim=0, order=1, eps=eps)
+    assert torch.allclose(u_x.detach().sum(dim=1), u_x_fd_simul.sum(dim=1), atol=1e-5)
 
 
 def test_pinnsformer_with_domain_scaler_and_convection_residual() -> None:
