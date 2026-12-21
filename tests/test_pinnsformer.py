@@ -32,9 +32,13 @@ def test_wavelet_act_values_learnable_params_and_second_derivative() -> None:
 
 def test_pinnsformer_forward_shape_and_determinism() -> None:
     set_seed(42)
-    m1 = PINNsFormer(in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=1, d_ff=32, d_hidden=32)
+    m1 = PINNsFormer(
+        in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=1, d_ff=32, d_hidden=32
+    )
     set_seed(42)
-    m2 = PINNsFormer(in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=1, d_ff=32, d_hidden=32)
+    m2 = PINNsFormer(
+        in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=1, d_ff=32, d_hidden=32
+    )
 
     coords = torch.rand(10, 5, 2)
     y1 = m1(coords)
@@ -47,7 +51,9 @@ def test_pinnsformer_forward_shape_and_determinism() -> None:
 
 def test_pinnsformer_has_no_dropout_or_batchnorm() -> None:
     """PINN hygiene: no Dropout or BatchNorm layers that corrupt autograd/L-BFGS."""
-    model = PINNsFormer(in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=2, d_ff=32, d_hidden=32)
+    model = PINNsFormer(
+        in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=2, d_ff=32, d_hidden=32
+    )
     forbidden = (nn.Dropout, nn.Dropout1d, nn.Dropout2d, nn.BatchNorm1d, nn.BatchNorm2d)
     for module in model.modules():
         assert not isinstance(module, forbidden), f"Forbidden layer found: {type(module)}"
@@ -80,9 +86,9 @@ def test_pinnsformer_higher_order_autograd_through_attention() -> None:
             c_minus = coords_det.clone()
             c_plus[:, i, 0] += eps
             c_minus[:, i, 0] -= eps
-            u_x_fd_per_step[:, i, :] = (
-                model(c_plus).sum(dim=1) - model(c_minus).sum(dim=1)
-            ) / (2.0 * eps)
+            u_x_fd_per_step[:, i, :] = (model(c_plus).sum(dim=1) - model(c_minus).sum(dim=1)) / (
+                2.0 * eps
+            )
     assert torch.allclose(u_x.detach(), u_x_fd_per_step, atol=1e-6)
 
     # Also verify total Jacobian sum matches simultaneous perturbation (J^T 1 and J 1 share sum)
@@ -127,7 +133,9 @@ def test_pinnsformer_with_domain_scaler_and_convection_residual() -> None:
 def test_pinnsformer_overfits_tiny_batch_smoke() -> None:
     """Fast CI sanity check: loss decreases cleanly on a tiny batch without NaN/Inf."""
     set_seed(123)
-    model = PINNsFormer(in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=1, d_ff=32, d_hidden=32)
+    model = PINNsFormer(
+        in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=1, d_ff=32, d_hidden=32
+    )
     pts = torch.rand(16, 2)
     seq = make_pseudo_sequence(pts, num_step=5, step=1e-3)
     target = torch.sin(seq[..., 0:1])
@@ -156,7 +164,9 @@ def test_pinnsformer_validation_errors() -> None:
     with pytest.raises(ValueError, match="lb"):
         PINNsFormer(in_dim=2, out_dim=1, d_model=16, num_heads=2, lb=[0.0, 0.0], ub=None)
 
-    model = PINNsFormer(in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=1, d_ff=32, d_hidden=32)
+    model = PINNsFormer(
+        in_dim=2, out_dim=1, d_model=16, num_heads=2, num_layers=1, d_ff=32, d_hidden=32
+    )
     with pytest.raises(ValueError, match="shape"):
         model(torch.rand(8, 2))  # 2D instead of 3D
 
