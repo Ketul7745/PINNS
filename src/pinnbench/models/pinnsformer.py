@@ -61,5 +61,8 @@ class _FeedForward(nn.Module):
             nn.Linear(d_ff, d_model)
         )
 
+    def forward(self, x):
+        return self.linear(x)
+
 
 
