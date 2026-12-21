@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 
 import torch
 from torch import nn
@@ -93,5 +94,29 @@ class _DecoderLayer(nn.Module):
 
         return x
 
+class PINNsFormer(nn.Module):
+    def __init__(self,
+                 in_dim: int = 2,
+                 out_dim: int = 1,
+                 d_model: int = 32,
+                 num_heads: int = 2,
+                 num_layers: int = 1,
+                 d_ff: int = 256, 
+                 d_hidden: int = 512,
+                 lb: Sequence[float] | None = None,
+                 ub: Sequence[float] | None = None) -> None:
+
+        if d_model % num_heads != 0  or num_layers < 1:
+            raise ValueError('d_models is not being divisible by num_heads or' \
+            'num_layers is less than 1')
+
+        if lb is None and ub is not None:
+                    raise ValueError("Both lb and ub must be provided for input normalization.")
+        
+        if lb is not None and ub is None:
+                    raise ValueError("Both lb and ub must be provided for input normalization.")
+
+        
+        
 
 
