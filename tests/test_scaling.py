@@ -9,6 +9,7 @@ from pinnbench.physics import DomainScaler
 
 
 def test_normalize_maps_bounds_and_midpoint_exactly() -> None:
+    """Endpoints [lb, ub] map to [-1, 1] and midpoint maps to 0 (both normalize and forward)."""
     # Burgers' domain: x in [-1, 1], t in [0, 1]
     scaler = DomainScaler(lb=[-1.0, 0.0], ub=[1.0, 1.0])
 
@@ -32,6 +33,7 @@ def test_normalize_maps_bounds_and_midpoint_exactly() -> None:
 
 
 def test_normalize_denormalize_round_trip() -> None:
+    """denormalize(normalize(x)) recovers physical coordinates on arbitrary (..., D) tensors."""
     scaler = DomainScaler(lb=[-5.0, 0.0, 10.0], ub=[5.0, 2.0, 50.0])
 
     torch.manual_seed(0)
@@ -42,6 +44,7 @@ def test_normalize_denormalize_round_trip() -> None:
 
 
 def test_grad_scale_matches_chain_rule_factor() -> None:
+    """grad_scale equals 2 / (ub - lb) per coordinate."""
     # x in [-2, 6] (width 8 -> scale 2/8 = 0.25)
     # t in [ 0, 1] (width 1 -> scale 2/1 = 2.0)
     scaler = DomainScaler(lb=[-2.0, 0.0], ub=[6.0, 1.0])
@@ -51,6 +54,8 @@ def test_grad_scale_matches_chain_rule_factor() -> None:
 
 
 def test_autograd_carries_exact_first_and_second_derivatives() -> None:
+    """Autograd through scaler(x) automatically applies grad_scale (1st) and grad_scale^2 (2nd)."""
+    # Also verifies .to(torch.float64) casts registered lb/ub buffers cleanly
     scaler = DomainScaler(lb=[-2.0, 0.0], ub=[6.0, 1.0]).to(torch.float64)
 
     x = torch.tensor([[0.5, 0.25], [3.0, 0.75]], dtype=torch.float64, requires_grad=True)
@@ -80,6 +85,7 @@ def test_autograd_carries_exact_first_and_second_derivatives() -> None:
 
 
 def test_invalid_bounds_raise_value_error() -> None:
+    """Reject empty, mismatched-shape, equal, or inverted domain bounds."""
     with pytest.raises(ValueError, match="empty"):
         DomainScaler(lb=[], ub=[])
 
@@ -94,6 +100,7 @@ def test_invalid_bounds_raise_value_error() -> None:
 
 
 def test_input_feature_dim_mismatch_raises_value_error() -> None:
+    """Reject coordinate tensors whose trailing feature dimension != len(lb)."""
     scaler = DomainScaler(lb=[-1.0, 0.0], ub=[1.0, 1.0])
     bad_input = torch.zeros(10, 3)
 

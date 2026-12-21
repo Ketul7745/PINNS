@@ -41,6 +41,7 @@ def test_mlp_smooth_activations_have_nonzero_second_derivative(activation: str) 
 
 
 def test_mlp_rejects_piecewise_linear_and_invalid_configs() -> None:
+    """Reject ReLU/LeakyReLU (zero 2nd derivative) and non-positive depth/width."""
     with pytest.raises(ValueError, match="activation"):
         PINNMLP(in_dim=2, out_dim=1, hidden_dim=16, num_hidden_layers=2, activation="relu")
 
@@ -55,6 +56,7 @@ def test_mlp_rejects_piecewise_linear_and_invalid_configs() -> None:
 
 
 def test_mlp_with_domain_scaler_and_burgers_residual() -> None:
+    """End-to-end check: PINNMLP + DomainScaler -> Burgers1D.residual -> finite weight grads."""
     torch.manual_seed(42)
     pde = Burgers1D()
     lb, ub = pde.domain_bounds
@@ -83,5 +85,6 @@ def test_mlp_with_domain_scaler_and_burgers_residual() -> None:
 
 
 def test_mlp_mismatched_lb_ub_raises() -> None:
+    """Providing only lb without ub (or vice versa) must raise ValueError."""
     with pytest.raises(ValueError, match="lb"):
         PINNMLP(in_dim=2, out_dim=1, hidden_dim=16, num_hidden_layers=2, lb=[-1.0, 0.0], ub=None)

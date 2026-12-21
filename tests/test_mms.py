@@ -11,6 +11,7 @@ from pinnbench.physics import PDE, Burgers1D, finite_difference_grad
 
 
 def test_burgers_is_pde_subclass_and_exposes_metadata() -> None:
+    """Burgers1D satisfies the PDE(ABC) contract with Raissi's default nu and domain bounds."""
     pde = Burgers1D()
     assert isinstance(pde, PDE)
     assert pde.name == "burgers_1d"
@@ -19,6 +20,7 @@ def test_burgers_is_pde_subclass_and_exposes_metadata() -> None:
 
 
 def test_burgers_initial_and_boundary_conditions() -> None:
+    """Verify exact IC u(x, 0) = -sin(pi * x) and homogeneous Dirichlet BC u(+-1, t) = 0."""
     pde = Burgers1D()
     x = torch.tensor([[-1.0], [0.0], [0.5], [1.0]], dtype=torch.float64)
     t = torch.linspace(0.0, 1.0, 5, dtype=torch.float64).unsqueeze(1)
@@ -109,6 +111,7 @@ def test_burgers_residual_matches_finite_difference_on_mlp() -> None:
 
 
 def test_burgers_residual_backpropagates_to_model_parameters() -> None:
+    """Ensure PDE residual loss produces finite non-zero gradients for every MLP weight."""
     torch.manual_seed(0)
     pde = Burgers1D()
     mlp = torch.nn.Sequential(
@@ -130,6 +133,7 @@ def test_burgers_residual_backpropagates_to_model_parameters() -> None:
 
 
 def test_burgers_validation_errors() -> None:
+    """Reject non-positive viscosity (ill-posed backward diffusion) and bad coord shapes."""
     with pytest.raises(ValueError, match="nu"):
         Burgers1D(nu=0.0)
 

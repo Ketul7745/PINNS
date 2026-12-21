@@ -19,6 +19,7 @@ def _smooth_fn(xt: torch.Tensor) -> torch.Tensor:
 
 @pytest.mark.parametrize("dtype,atol", [(torch.float32, 1e-5), (torch.float64, 1e-12)])
 def test_grad_first_and_second_derivatives_separate_inputs(dtype: torch.dtype, atol: float) -> None:
+    """Verify u_x, u_t, u_xx, and mixed partial u_xt against exact calculus in fp32 & fp64."""
     torch.manual_seed(0)
     x = (2.0 * torch.rand(32, 1, dtype=dtype) - 1.0).requires_grad_(True)
     t = torch.rand(32, 1, dtype=dtype).requires_grad_(True)
@@ -44,6 +45,7 @@ def test_grad_first_and_second_derivatives_separate_inputs(dtype: torch.dtype, a
 
 
 def test_grad_stacked_coordinates() -> None:
+    """grad(u, xt) returns [u_x, u_t] in one pass when coordinates are stacked as (N, 2)."""
     xt = torch.tensor([[0.25, 0.5], [-0.4, 0.8]], dtype=torch.float64, requires_grad=True)
     u = _smooth_fn(xt)
 
@@ -60,6 +62,7 @@ def test_grad_stacked_coordinates() -> None:
 
 
 def test_grad_create_graph_enables_backprop_to_parameters() -> None:
+    """create_graph=True keeps u_xx differentiable so loss.backward() updates model parameter w."""
     w = torch.tensor(2.0, dtype=torch.float64, requires_grad=True)
     x = torch.linspace(-1.0, 1.0, 16, dtype=torch.float64).unsqueeze(1).requires_grad_(True)
 
@@ -77,6 +80,7 @@ def test_grad_create_graph_enables_backprop_to_parameters() -> None:
 
 
 def test_grad_create_graph_false_detaches_output() -> None:
+    """create_graph=False returns an exact but detached derivative (no further backprop)."""
     x = torch.linspace(-1.0, 1.0, 8, dtype=torch.float64).unsqueeze(1).requires_grad_(True)
     u = x**3
     u_x = grad(u, x, create_graph=False)
@@ -86,6 +90,7 @@ def test_grad_create_graph_false_detaches_output() -> None:
 
 
 def test_grad_raises_when_inputs_do_not_require_grad() -> None:
+    """Fail loudly with a clear ValueError if caller forgot requires_grad_(True)."""
     x = torch.linspace(-1.0, 1.0, 8).unsqueeze(1)
     u = x**2
 
@@ -94,6 +99,7 @@ def test_grad_raises_when_inputs_do_not_require_grad() -> None:
 
 
 def test_finite_difference_matches_autograd_first_and_second_order() -> None:
+    """Cross-check central finite differences against autograd without mutating inputs."""
     torch.manual_seed(42)
     xt = torch.rand(24, 2, dtype=torch.float64)
     xt[:, 0] = 2.0 * xt[:, 0] - 1.0
@@ -120,6 +126,7 @@ def test_finite_difference_matches_autograd_first_and_second_order() -> None:
 
 
 def test_finite_difference_validation_errors() -> None:
+    """Reject unsupported orders, non-positive eps, and out-of-range coordinate dims."""
     xt = torch.zeros(4, 2, dtype=torch.float64)
 
     with pytest.raises(ValueError, match="order"):

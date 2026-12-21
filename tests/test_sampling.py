@@ -10,6 +10,7 @@ from pinnbench.data import sample_domain, sample_ic_bc_1d
 
 @pytest.mark.parametrize("method", ["uniform", "lhs", "sobol"])
 def test_sample_domain_shape_bounds_and_dtype(method: str) -> None:
+    """All three samplers return (n, D) tensors of the requested dtype inside [lb, ub]."""
     lb = [-1.0, 0.0]
     ub = [1.0, 1.0]
     pts = sample_domain(64, lb, ub, method=method, seed=42, dtype=torch.float64)
@@ -22,6 +23,7 @@ def test_sample_domain_shape_bounds_and_dtype(method: str) -> None:
 
 @pytest.mark.parametrize("method", ["uniform", "lhs", "sobol"])
 def test_sample_domain_is_deterministic_with_seed(method: str) -> None:
+    """Explicit seed guarantees reproducibility even for SciPy QMC samplers (LHS, Sobol)."""
     lb = [-2.0, 0.0, 10.0]
     ub = [3.0, 5.0, 20.0]
 
@@ -44,6 +46,7 @@ def test_lhs_stratification_covers_every_bin() -> None:
 
 
 def test_sample_domain_validation_errors() -> None:
+    """Reject non-positive n, unknown sampling method, equal/inverted, or mismatched bounds."""
     with pytest.raises(ValueError, match="n"):
         sample_domain(0, [-1.0], [1.0])
 
@@ -58,6 +61,7 @@ def test_sample_domain_validation_errors() -> None:
 
 
 def test_sample_ic_bc_1d_coordinates_and_determinism() -> None:
+    """Verify IC points sit on t=t_min, BC points split evenly on x_min/x_max, and seed works."""
     ic_a, bc_a = sample_ic_bc_1d(
         n_ic=50,
         n_bc=50,
@@ -95,6 +99,7 @@ def test_sample_ic_bc_1d_coordinates_and_determinism() -> None:
 
 
 def test_sample_ic_bc_1d_validation_errors() -> None:
+    """Reject non-positive n_ic or n_bc counts."""
     with pytest.raises(ValueError, match="n_ic"):
         sample_ic_bc_1d(0, 10)
 
