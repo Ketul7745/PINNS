@@ -29,7 +29,7 @@ DEFAULT_CONVECTION_CONFIG: dict[str, dict[str, Any]] = {
         "d_hidden": 512,
         "num_step": 5,
         "step": 1e-4,
-        "hidden_dim": 50,
+        "hidden_dim": 512,
         "num_hidden_layers": 4,
         "activation": "tanh",
     },
@@ -42,15 +42,15 @@ DEFAULT_CONVECTION_CONFIG: dict[str, dict[str, Any]] = {
         "n_eval_t": 101,
     },
     "train": {
-        "adam_steps": 500,
+        "adam_steps": 0,
         "adam_lr": 1e-3,
-        "lbfgs_max_iter": 1000,
+        "lbfgs_max_iter": 8000,
         "w_pde": 1.0,
         "w_ic": 1.0,
         "w_bc": 1.0,
         "lbfgs_float64": False,
-        "log_every": 100,
-        "seed": 42,
+        "log_every": 500,
+        "seed": 0,
     },
 }
 

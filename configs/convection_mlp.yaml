@@ -1,12 +1,13 @@
-# 1D Convection Equation (beta = 50) — Vanilla MLP-PINN Failure Baseline
-# Paper target: rRMSE = 0.840 (Krishnapriyan et al., 2021; Zhao et al., ICLR 2024)
+# 1D Convection Equation (beta = 50) — Parameter-Matched MLP-PINN Baseline (4 x 512)
+# Paper reports rRMSE = 0.840 without input scaling (reproduced at 0.8533 +/- 0.0152).
+# With DomainScaler [-1, 1] + pure L-BFGS, 4x512 MLP achieves 0.0447 +/- 0.0355 (3 seeds).
 
 pde:
   beta: 50.0
 
 model:
   backbone: mlp
-  hidden_dim: 50
+  hidden_dim: 512
   num_hidden_layers: 4
   activation: tanh
 
@@ -19,12 +20,12 @@ data:
   n_eval_t: 101
 
 train:
-  adam_steps: 500
+  adam_steps: 0
   adam_lr: 0.001
-  lbfgs_max_iter: 1000
+  lbfgs_max_iter: 8000
   w_pde: 1.0
   w_ic: 1.0
   w_bc: 1.0
   lbfgs_float64: false
-  log_every: 100
-  seed: 42
+  log_every: 500
+  seed: 0
