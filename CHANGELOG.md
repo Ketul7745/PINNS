@@ -5,6 +5,20 @@ All notable changes to `pinnbench` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-24
+
+### Added
+- 1D Linear Convection PDE (`pinnbench.physics.Convection1D`, $\beta = 50$) supporting both 2D `(N, 2)` and 3D `(N, k, 2)` coordinate tensors via ellipsis slicing, verified via exact solution (`0.000e+00`), MMS (`7.11e-15`), and central finite differences (`tests/test_convection.py`).
+- Vectorized, autograd-preserving pseudo-sequence generator (`pinnbench.data.make_pseudo_sequence`, `tests/test_sequences.py`).
+- From-scratch **PINNsFormer** backbone (`pinnbench.models.PINNsFormer`, `WaveletAct`) with explicit higher-order-autograd-safe multi-head attention, Encoder–Decoder stack, `LayerNorm` + residual skips, no `Dropout`/`BatchNorm`, and embedded `DomainScaler` (`tests/test_pinnsformer.py`, including per-step coupled attention Jacobian FD cross-check at `7.20e-10`).
+- Extended `PINNTrainer` (`src/pinnbench/train/trainer.py`) with backwards-compatible periodic BC support (`bc_right_coords`) and 3D pseudo-sequence IC slicing (`u_ic[:, 0, :]`).
+- End-to-end 1D Convection benchmark runner (`pinnbench.benchmarks.run_convection_reproduction`), CLI wiring (`pinnbench reproduce convection`), YAML configs (`configs/convection_pinnsformer.yaml`, `configs/convection_mlp.yaml`), and fast/slow test suite (`tests/test_convection_reproduction.py`).
+- Executed visual lab notebooks (`notebooks/01_burgers_pinn_reproduction.ipynb`, `notebooks/02_convection_pinnsformer_reproduction.ipynb`) and 3-seed head-to-head CSV (`outputs/convection_head_to_head_3seeds.csv`).
+
+### Benchmarks
+- **1D Convection, $\beta = 50$ (`PINNsFormer`, ICLR 2024 target `rRMSE = 0.027`):** Converged seeds 0 & 1 reach `rRMSE = 0.0183` and `0.0070` (beating the paper); 3-seed mean `0.1967 ± 0.3188` due to Seed 2 `float32` `strong_wolfe` early exit at `251.5 s` (`0.5647`); `347.9 ± 92.8 s`, `1,316 MB` peak VRAM on NVIDIA T4.
+- **1D Convection, $\beta = 50$ (`4×512` MLP baseline, ICLR 2024 unscaled target `0.840`):** Without `DomainScaler`, reproduces paper failure on 3/3 seeds (`0.8533 ± 0.0152`); with `DomainScaler` + pure L-BFGS (`8,000` iters), drops 19× to `0.0447 ± 0.0355` (best `0.0083`, 3/3 converged) in `159.9 ± 24.0 s` and `435 MB` peak VRAM (`2.18×` faster and `3.02×` less VRAM than `PINNsFormer`).
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
